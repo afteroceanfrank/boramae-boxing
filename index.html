@@ -44,12 +44,12 @@ input[type=range]{width:100%;height:32px;accent-color:var(--red)}
 .foot{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:auto}
 
 #intro{background:linear-gradient(110deg,#0d0a14 0,#0d0a14 42%,#3b1670 42%,#4c1d91 100%);align-items:center;gap:24px}
-#intro .card{flex:1;display:flex;flex-direction:column;gap:8px}
+#intro .card{flex:1;display:flex;flex-direction:column;gap:6px;max-height:100%;overflow-y:auto}
 #intro .tag{color:var(--gold);font-weight:900;font-size:14px}
-#intro h2{font-size:clamp(30px,8vh,56px)}
-#intro ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:14px}
-#intro li b{display:block;font-family:"Black Han Sans";font-weight:400;font-size:clamp(18px,4.6vh,28px);color:var(--gold)}
-#intro .quote{font-size:14px;opacity:.85;border-left:3px solid var(--red);padding-left:10px}
+#intro h2{font-size:clamp(26px,7vh,50px)}
+#intro ul{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px;font-size:12px}
+#intro li b{display:block;font-family:"Black Han Sans";font-weight:400;font-size:clamp(16px,4.2vh,24px);color:var(--gold)}
+#intro .quote{font-size:13px;opacity:.85;border-left:3px solid var(--red);padding-left:10px}
 #introCv{flex:1;height:100%}
 
 #msg{background:rgba(8,5,14,.82);align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center}
@@ -112,7 +112,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--red)}
       <li><b>기술 150종</b>콤비·카운터</li>
       <li><b id="seenN">0/150</b>목격한 기술</li>
     </ul>
-    <div class="quote">"주먹 한 대도 못 맞힐걸. 맞으면 끝이다."<br>페레이라식 롱가드 업라이트 스탠스로 쉬지 않고 뛰며 비볼 스텝을 밟는다. 보이는 주먹은 거의 다 피하고, 피하면서 바로 받아친다. 그가 주먹을 뻗는 순간, 그리고 그의 카운터를 피한 직후가 유일한 틈이다. 펀치 직후 회피를 누르면 바로 몸을 뺄 수 있다.</div>
+    <div class="quote">"주먹 한 대도 못 맞힐걸."<br>롱가드로 천천히 압박하다, 들어오는 순간 한 발 빠지며 왼손 훅. 그가 주먹을 뻗을 때와 그의 카운터를 피한 직후가 유일한 틈이다.</div>
     <div class="foot" style="justify-content:flex-start;margin-top:6px">
       <button class="btn" id="fightB">경기 시작</button>
       <button class="btn ghost" id="backB">스펙 다시</button>
@@ -196,7 +196,7 @@ function sfx(kind, p = 1) {
 }
 
 // ================= 선수 데이터 =================
-const OPP = { h: 176, w: 91, arm: 1.03 };
+const OPP = { h: 176, w: 91, arm: 1.08 };
 function weightClass(w) {
   if (w <= 52) return '플라이급'; if (w <= 57) return '페더급'; if (w <= 63.5) return '라이트급';
   if (w <= 71) return '웰터급'; if (w <= 80) return '미들급'; if (w <= 92) return '헤비급'; return '슈퍼헤비급';
@@ -205,7 +205,7 @@ function derive(h, w, arm, champ) {
   const reach = h * arm, armLen = reach * 0.41, bmi = w / (h / 100) ** 2;
   return {
     h, w, arm, reach, armLen, bmi, champ,
-    build: champ ? 0.9 : 1, musc: champ ? 1.14 : 1,               // 덩치 / 근육 모양
+    build: champ ? 0.84 : 1, musc: champ ? 1.12 : 1,               // 덩치 / 근육 모양
     power: Math.pow(w / 70, 0.8) * (champ ? 1.3 : 1),
     timeMul: Math.pow(w / 70, 0.28) * Math.pow(armLen / 72, 0.35) * (champ ? 0.8 : 1),
     hp: Math.round(100 * Math.pow(w / 70, 0.35) * (champ ? 1.35 : 1)),
@@ -245,7 +245,7 @@ function makeFighter(d, isPlayer) {
     dash: 0, punches: 0, landed: 0, dealt: 0, hits: 0, lastHit: 0,
     trunks: isPlayer ? '#2f6fe8' : '#5b21b6', trim: isPlayer ? '#f2f6ff' : '#ffc83d',
     glove: isPlayer ? '#d6232a' : '#151217', gloveTrim: isPlayer ? '#ffffff' : '#ffc83d',
-    skin: isPlayer ? '#e9b78f' : '#b9784a', hair: isPlayer ? '#2a1a10' : '#120d0a', boot: isPlayer ? '#f1f1f4' : '#1b1622',
+    skin: isPlayer ? '#e9b78f' : '#a8673f', hair: isPlayer ? '#2a1a10' : '#120d0a', boot: isPlayer ? '#f1f1f4' : '#1b1622',
   };
 }
 function punchRange(f, type) { return f.d.armLen * PUNCH[type].range + 18; }
@@ -317,10 +317,10 @@ function pose(f, back = 0, xo) {
   if (f.st === 'stun') { lean -= 0.12 + Math.sin(T * 8) * 0.06; crouch += h * 0.05; hrot += Math.sin(T * 6) * 0.18; hdx += Math.sin(T * 5) * 4; }
   if (f.guard && f.st !== 'punch') { crouch += h * 0.025; lean += 0.06; }
   const bounce = alive ? Math.abs(Math.sin(T * 6.3 + f.bob)) * 3 : 0.6;
-  if (d.champ && (alive || f.st === 'dodge' || (f.st === 'punch' && (f.p === 'jab' || f.p === 'flicker')))) jump += Math.abs(Math.sin(T * 7.2 + f.bob)) * 8; // 쉬지 않고 통통
+  if (d.champ && alive && !f.ceremony) jump += Math.abs(Math.sin(T * 4.2 + f.bob)) * 2; // 차분한 리듬
 
   const X = xo !== undefined ? xo : f.x;
-  const legLen = h * 0.48, tl = h * 0.29;
+  const legLen = h * (d.champ ? 0.5 : 0.48), tl = h * (d.champ ? 0.28 : 0.29);
   const sp = h * 0.14 * (1 + (B - 1) * 0.6) * (d.champ ? 1.32 : 1);
   const mv = f.stepA ? 0 : Math.min(1, Math.abs(f.vx) / 90), sa = f.stepPh;
   let fO = 0, bO = 0, fL = 0, bL = 0;
@@ -349,6 +349,7 @@ function gloves(f, P, other, back = 0) {
   const dir = P.dir, aL = f.d.armLen, hd = P.head, r = P.headR;
   const bob = Math.sin(P.T * 6.3 + f.bob) * 1.6;
   let L = V(hd.x + dir * (r * 1.35 + aL * 0.2), hd.y - r * 0.45 + bob), R = V(hd.x + dir * r * 0.95, hd.y - r * 1.05 - bob * 0.5);
+  if (f.ceremony) { L = V(P.leadSh.x + dir * aL * 0.22, P.head.y + aL * 0.42); R = V(P.hip.x + dir * P.D * 0.6, P.hip.y + 8); return { L, R, up: { L: false, R: false } }; }
   if (f.d.champ) { const pw = Math.sin(P.T * 3.1 + f.bob); L = V(P.leadSh.x + dir * aL * (0.66 + pw * 0.05), P.leadSh.y + 5 + pw * 4); R = V(hd.x + dir * r * 0.55, hd.y - r * 0.2 + bob * 0.3); } // 롱가드
   const up = { L: false, R: false };
   if (f.guard && f.st !== 'punch') { L = V(hd.x + dir * r * 1.3, hd.y + r * 0.15); R = V(hd.x + dir * r * 1.05, hd.y - r * 0.4); }
@@ -459,6 +460,7 @@ function drawArm(c, f, P, sh, g, elbowUp, far, isLead) {
   // 글러브
   const ang = Math.atan2(gg.y - el.y, gg.x - el.x), ux = Math.cos(ang), uy = Math.sin(ang);
   const gr = Math.max(6, f.d.h * 0.038);
+  if (f.ceremony) { c.fillStyle = skin; c.beginPath(); c.arc(gg.x, gg.y, gr * 0.62, 0, 7); c.fill(); if (isLead) drawTrophy(c, gg); return gg; }
   const glove = far ? shade(f.glove, 0.7) : f.glove;
   capsule(c, V(gg.x - ux * gr * 1.4, gg.y - uy * gr * 1.4), V(gg.x - ux * gr * 0.4, gg.y - uy * gr * 0.4), gr * 0.62, gr * 0.66, far ? shade(f.gloveTrim, 0.7) : f.gloveTrim);
   c.fillStyle = glove; c.beginPath(); c.ellipse(gg.x + ux * gr * 0.15, gg.y + uy * gr * 0.15, gr * 1.12, gr * 0.98, ang, 0, 7); c.fill();
@@ -472,8 +474,8 @@ function drawTorso(c, f, P) {
   const fat = f.d.bmi > 28 && !f.d.champ ? (f.d.bmi - 28) / 8 : 0;
   const pt = (t, o) => V(hip.x + u.x * tl * t + n.x * o, hip.y + u.y * tl * t + n.y * o);
   const pts = [
-    pt(-0.08, D * 0.42), pt(0.3, D * (0.4 + fat * 0.35)), pt(0.6, D * 0.5 * B), pt(0.8, D * 0.56 * B), pt(1.02, D * 0.3),
-    pt(1.06, -D * 0.15), pt(0.95, -D * 0.5 * B), pt(0.62, -D * 0.56 * B), pt(0.28, -D * 0.4), pt(-0.08, -D * 0.52),
+    pt(-0.08, D * 0.42), pt(0.3, D * (f.d.champ ? 0.33 : 0.4 + fat * 0.35)), pt(0.6, D * 0.5 * B), pt(0.8, D * 0.56 * B), pt(1.02, D * 0.3),
+    pt(1.06, -D * 0.15), pt(0.95, -D * 0.5 * B), pt(0.62, -D * 0.56 * B), pt(0.28, -D * (f.d.champ ? 0.34 : 0.4)), pt(-0.08, -D * 0.52),
   ];
   const g = c.createLinearGradient(...Object.values(pt(0.6, -D * 0.6)), ...Object.values(pt(0.6, D * 0.6)));
   g.addColorStop(0, shade(f.skin, 0.72)); g.addColorStop(0.55, f.skin); g.addColorStop(1, shade(f.skin, 1.12));
@@ -503,14 +505,15 @@ function drawHead(c, f, P) {
   const g = c.createRadialGradient(r * 0.35, r * 0.3, r * 0.1, 0, 0, r * 1.2);
   g.addColorStop(0, shade(f.skin, 1.12)); g.addColorStop(1, shade(f.skin, 0.8));
   c.fillStyle = g;
-  c.beginPath(); c.ellipse(0, 0, r * 0.92, r * 1.06, 0, 0, 7); c.fill();
-  c.beginPath(); c.ellipse(r * 0.28, -r * 0.48, r * (f.d.champ ? 0.66 : 0.58), r * 0.5, 0.2, 0, 7); c.fill(); // 턱
+  const ch = f.d.champ;
+  c.beginPath(); c.ellipse(0, ch ? -r * 0.04 : 0, r * (ch ? 0.86 : 0.92), r * (ch ? 1.14 : 1.06), 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(r * 0.3, -r * (ch ? 0.6 : 0.48), r * (ch ? 0.62 : 0.58), r * (ch ? 0.52 : 0.5), 0.2, 0, 7); c.fill(); // 턱
   // 귀
   c.fillStyle = shade(f.skin, 0.75); c.beginPath(); c.ellipse(-r * 0.12, -r * 0.02, r * 0.17, r * 0.26, 0, 0, 7); c.fill();
   // 머리카락
   c.fillStyle = f.hair;
   if (f.isPlayer) { c.beginPath(); c.ellipse(-r * 0.1, r * 0.22, r * 0.95, r * 0.9, -0.15, -0.05 * Math.PI, 1.1 * Math.PI); c.fill(); }
-  else { c.globalAlpha *= 0.85; c.beginPath(); c.ellipse(-r * 0.06, r * 0.12, r * 0.94, r * 0.98, -0.1, 0.12 * Math.PI, 1.02 * Math.PI); c.fill(); c.globalAlpha /= 0.85; }
+  else { c.globalAlpha *= 0.9; c.beginPath(); c.ellipse(-r * 0.05, r * 0.16, r * 0.88, r * 0.98, -0.08, 0.2 * Math.PI, 1.0 * Math.PI); c.fill(); c.globalAlpha /= 0.9; } // 짧은 버즈컷
   // 코
   c.fillStyle = shade(f.skin, 0.95); c.beginPath(); c.moveTo(r * 0.82, r * 0.12); c.lineTo(r * 1.05, -r * 0.14); c.lineTo(r * 0.8, -r * 0.22); c.fill();
   // 눈·눈썹
@@ -519,15 +522,46 @@ function drawHead(c, f, P) {
   if (hurt) { c.lineWidth = 1.3; c.beginPath(); c.moveTo(r * 0.44, r * 0.12); c.lineTo(r * 0.68, r * 0.06); c.stroke(); }
   else { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(r * 0.58, r * 0.1, r * 0.13, r * 0.08, 0, 0, 7); c.fill(); c.fillStyle = '#140c08'; c.beginPath(); c.arc(r * 0.64, r * 0.1, r * 0.065, 0, 7); c.fill(); }
   c.lineWidth = r * 0.13; c.strokeStyle = f.hair; c.beginPath();
-  if (f.d.champ) { c.moveTo(r * 0.36, r * 0.36); c.lineTo(r * 0.8, r * 0.2); } else { c.moveTo(r * 0.38, r * 0.3); c.lineTo(r * 0.78, r * 0.3); }
+  if (ch) { c.lineWidth = r * 0.17; c.moveTo(r * 0.32, r * 0.25); c.lineTo(r * 0.86, r * 0.21); } else { c.moveTo(r * 0.38, r * 0.3); c.lineTo(r * 0.78, r * 0.3); }
   c.stroke();
-  if (f.d.champ) { c.strokeStyle = 'rgba(80,20,20,.6)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(r * 0.3, r * 0.55); c.lineTo(r * 0.5, r * 0.35); c.stroke(); } // 흉터
+  if (ch) { // 깊은 눈매, 광대, 콧수염과 턱수염
+    c.fillStyle = 'rgba(40,15,5,.28)'; c.beginPath(); c.ellipse(r * 0.6, r * 0.13, r * 0.2, r * 0.09, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(40,15,5,.18)'; c.beginPath(); c.ellipse(r * 0.48, -r * 0.18, r * 0.26, r * 0.09, -0.2, 0, 7); c.fill();
+    c.strokeStyle = f.hair; c.lineWidth = r * 0.09; c.beginPath(); c.moveTo(r * 0.6, -r * 0.4); c.lineTo(r * 0.92, -r * 0.44); c.stroke();
+    c.fillStyle = f.hair; c.globalAlpha *= 0.85; c.beginPath(); c.ellipse(r * 0.66, -r * 0.84, r * 0.2, r * 0.14, 0.2, 0, 7); c.fill(); c.globalAlpha /= 0.85;
+  }
   // 입 / 마우스피스
   if (f.snap > 0.45) { c.fillStyle = '#7b1a1a'; c.beginPath(); c.ellipse(r * 0.7, -r * 0.5, r * 0.16, r * 0.12, 0, 0, 7); c.fill(); c.fillStyle = f.isPlayer ? '#9fe0ff' : '#ffd54a'; c.fillRect(r * 0.6, -r * 0.48, r * 0.22, r * 0.07); }
   else { c.strokeStyle = 'rgba(40,10,10,.7)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(r * 0.55, -r * 0.5); c.lineTo(r * 0.82, -r * (f.d.champ ? 0.56 : 0.48)); c.stroke(); }
   // 땀 광택
   c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.ellipse(r * 0.25, r * 0.55, r * 0.35, r * 0.15, -0.3, 0, 7); c.fill();
   c.restore();
+}
+
+function drawTrophy(c, p) {
+  const gold = c.createLinearGradient(p.x - 14, 0, p.x + 14, 0);
+  gold.addColorStop(0, '#9a6a12'); gold.addColorStop(0.45, '#ffe08a'); gold.addColorStop(1, '#b8860b');
+  c.fillStyle = '#3a2a10'; c.fillRect(p.x - 10, p.y - 9, 20, 6);
+  c.fillStyle = gold; c.fillRect(p.x - 7, p.y - 4, 14, 3); c.fillRect(p.x - 2.2, p.y - 2, 4.4, 9);
+  c.beginPath(); c.moveTo(p.x - 7, p.y + 7); c.lineTo(p.x + 7, p.y + 7); c.lineTo(p.x + 14, p.y + 30); c.lineTo(p.x - 14, p.y + 30); c.closePath(); c.fill();
+  c.strokeStyle = gold; c.lineWidth = 2.4;
+  c.beginPath(); c.arc(p.x - 14, p.y + 22, 6, Math.PI * 0.4, Math.PI * 1.5); c.stroke();
+  c.beginPath(); c.arc(p.x + 14, p.y + 22, 6, -Math.PI * 0.5, Math.PI * 0.6); c.stroke();
+  c.fillStyle = '#fff8d0'; c.beginPath();
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2.2 : 5; c.lineTo(p.x + Math.cos(a) * rr, p.y + 19 + Math.sin(a) * rr); }
+  c.fill();
+}
+function drawBelt(c, P) {
+  const a = V(P.sh.x - P.n.x * P.D * 0.35, P.sh.y - P.n.y * P.D * 0.35), b = V(P.hip.x + P.n.x * P.D * 0.45, P.hip.y + 4);
+  capsule(c, a, b, 4.2, 4.2, '#141014');
+  const m = V(lerp(a.x, b.x, 0.5), lerp(a.y, b.y, 0.5)), ang = Math.atan2(b.y - a.y, b.x - a.x);
+  for (const k of [0.25, 0.75]) { const q = V(lerp(a.x, b.x, k), lerp(a.y, b.y, k)); c.fillStyle = '#d9a52a'; c.beginPath(); c.ellipse(q.x, q.y, 5, 4, ang, 0, 7); c.fill(); }
+  const g = c.createRadialGradient(m.x - 3, m.y + 3, 1, m.x, m.y, 14);
+  g.addColorStop(0, '#fff1a8'); g.addColorStop(0.6, '#e2b53a'); g.addColorStop(1, '#8a6210');
+  c.fillStyle = g; c.beginPath(); c.ellipse(m.x, m.y, 13, 10, ang, 0, 7); c.fill();
+  c.strokeStyle = '#7a5208'; c.lineWidth = 1; c.stroke();
+  c.fillStyle = '#c0182a'; c.beginPath(); c.arc(m.x, m.y, 3.6, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(m.x - 1, m.y + 1, 1.2, 0, 7); c.fill();
 }
 
 // cam: {cx, ground, s}
@@ -549,6 +583,7 @@ function drawFighter(c, f, cam, other, opt = {}) {
   drawArm(c, f, P, P.rearSh, G2.R, G2.up.R, true, false);
   drawLeg(c, f, P, P.ff, false);
   drawTorso(c, f, P);
+  if (f.ceremony) drawBelt(c, P);
   drawHead(c, f, P);
   drawArm(c, f, P, P.leadSh, G2.L, G2.up.L, false, true);
   // 큰 펀치 예고
@@ -609,7 +644,7 @@ $('backB').onclick = () => { show('spec'); renderSpec(); };
 $('fightB').onclick = () => { audioInit(); startFight(); };
 $('soundB').onclick = () => { sound = !sound; $('soundB').textContent = sound ? '소리 켬' : '소리 끔'; audioInit(); };
 
-function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id === 'spec' || id === 'intro') menuLoop(); }
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); if (id === 'spec' || id === 'intro') { try { id === 'intro' ? drawIntro() : drawPreview(); } catch (e) {} menuLoop(); } }
 function goFull() {
   try {
     const el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen() : null;
@@ -647,7 +682,7 @@ function drawPreview() {
   c.fillStyle = '#c58bff'; c.fillText('챔피언 176cm 91kg', W / 2 + 62 * s, ground + 15);
   c.textAlign = 'left';
 }
-const introOp = makeFighter(OPPD, false); introOp.dir = -1; introOp.guard = true;
+const introOp = makeFighter(OPPD, false); introOp.dir = -1; introOp.ceremony = true;
 function drawIntro() {
   const [c, W, H] = fitCanvas($('introCv'));
   c.clearRect(0, 0, W, H);
@@ -655,6 +690,12 @@ function drawIntro() {
   const g = c.createRadialGradient(W / 2, H * 0.15, 10, W / 2, H * 0.4, H * 0.8);
   g.addColorStop(0, 'rgba(255,220,140,.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const tt = now();
+  for (let i = 0; i < 40; i++) { // 금색 꽃가루
+    const x = ((i * 97 + tt * (20 + i % 7 * 6)) % W), y = ((i * 53 + tt * (40 + i % 5 * 12)) % H);
+    c.fillStyle = i % 3 ? 'rgba(255,200,61,.8)' : 'rgba(255,255,255,.7)';
+    c.save(); c.translate(x, y); c.rotate(tt * 3 + i); c.fillRect(-3, -1.5, 6, 3); c.restore();
+  }
   drawFighter(c, introOp, { cx: W / 2, s, ground }, null);
 }
 
@@ -755,7 +796,7 @@ function startDodge(f, kind) {
   f.stepA = null;
   f.chain = 0; f.st = 'dodge'; f.t = 0; f.dodge = { kind, dur: kind === 'back' ? 340 : 360, perfect: false, ok: false };
   f.sta = Math.max(0, f.sta - (f.isPlayer ? 5 : 3.5));
-  if (kind === 'back') f.vx = -f.dir * 260;
+  if (kind === 'back') { if (f.d.champ) { f.vx = 0; f.stepA = { t: 0, dur: 0.22, S: -42, e: 0 }; } else f.vx = -f.dir * 260; }
   sfx('slip');
 }
 
@@ -912,7 +953,7 @@ const TECH = [
 {"name": "스웨이 회오리 어퍼", "dodge": "back", "seq": ["upper"]},
 {"name": "더킹 저격 스매시", "dodge": "duck", "seq": ["smash"]}
 ];
-const TALK = {"general": ["야 너 진짜 그게 최선이야?", "보라매에서 이렇게 약한 놈은 처음 본다", "10전 10승, 오늘 11승 찍는다", "너 링 잘못 찾아온 거 아니냐", "발이 왜 그렇게 무거워, 시멘트 신었냐", "내 그림자도 너보다 빠르겠다", "주먹이 아니라 솜사탕이네", "졸리다 빨리 좀 와라", "너 유튜브로 복싱 배웠지?", "관중들이 돈 아깝대", "한 대만 맞아봐, 인생 리셋된다", "눈 감고 해도 이기겠다", "그 가드는 장식이냐", "땀 냄새 여기까지 난다", "숨 쉬는 소리가 더 크다", "챔피언 벨트 구경은 하고 가라", "너 스파링 상대로도 안 써", "코치가 너 버렸냐?", "지금 기권하면 박수는 쳐줄게", "이게 시합이야 산책이야", "내 잽 하나에 네 커리어 끝", "너 무슨 체급이야, 깃털급?", "폰 보면서 싸워도 이기겠다", "오늘 KO 하이라이트 주인공 정해졌네", "잘 봐, 이게 서울 챔피언이다", "너 입장할 때 BGM도 없더라", "체육관 회비 아깝다", "복싱은 주먹으로 하는 거야, 기도로 하는 게 아니라", "너 같은 애 열 명 눕혔어", "비볼 스텝 처음 보지?", "이 스탠스 처음 보지? 페레이라다", "내 왼손 훅 조심해라", "내 스텝 따라올 수 있겠냐", "발 좀 봐, 넌 서 있는 과녁이야", "십본윤 이름 세 글자 똑똑히 외워둬", "너네 엄마가 너 이러고 다니는 거 아냐?", "집에 가서 엄마한테 일러라, 맞았다고", "니 엄마가 링에 올라와도 너보단 잘 치겠다", "너네 아빠도 주먹이 이렇게 약하냐? 유전이네", "엄마한테 오늘 늦는다고 전화해, 병원 들러야 되니까", "너네 집 가훈이 '맞고 살자'냐?", "너네 할머니 부채질이 더 세겠다", "너네 아빠한테 복싱 말고 바둑 배우라 해", "엄마가 싸준 도시락은 먹고 왔냐? 마지막 식사일 텐데", "너네 가족 단톡방에 내 KO 영상 올라간다", "너네 엄마도 아까 나 응원하더라", "니 동생이 대신 나왔으면 좀 나았을 텐데", "너네 집 족보에 '십본윤한테 맞음' 추가해라", "너네 아빠가 너 볼 때마다 한숨 쉬는 이유 알겠다", "너네 엄마 잔소리가 니 잽보다 아프겠다", "명절에 친척들 앞에서 이 영상 틀어줄게", "너 집에서도 엄마한테 맞고 사냐", "너네 엄마 미역국 끓여놓으셨더라, 다시 태어나라고", "니네 아빠 정장 빌려 입고 왔냐, 어깨가 남네", "니 엄마 등짝 스매싱이 더 무섭겠다"], "dodge": ["어딜 봐, 여기야", "느려 느려", "바람 소리만 나네", "허공이랑 싸우냐", "슥— 안 보이지?", "그거 맞으라고 친 거야?", "눈 감고도 피한다", "너 지금 공기 때리고 있어", "또 빗나갔네~", "잡을 수 있으면 잡아봐", "춤추냐?", "헛스윙 장인 납셨네", "니 엄마 손이 더 빠르겠다", "내 잔상이랑 싸우는 중이야"], "hit": ["아프지?", "이게 서울 챔피언 주먹이다", "정신 차려", "한 대 더 줄까?", "앉아", "엄마 보고 싶지?", "그대로 누워", "턱 괜찮냐", "소리 좋네", "이제 시작이야", "집 주소 불러, 택배로 보내줄게", "엄마한테 사진 찍어 보내라"], "hurt": ["...간지럽네", "모기 물렸나", "운 좋았다", "그걸로 끝이야?", "좋아, 이제 좀 재밌네", "실수 한 번 했다", "너 지금 큰일 났다", "화나게 했네", "방금 건 봐준 거야"], "low": ["이제 끝낼 시간", "들어와 봐, 기다린다", "카운터 하나면 끝이야", "도망가지 마", "왜, 무서워?", "숨 넘어가겠다", "기권 수건 던져줄까?", "엄마 부를래?", "한 발짝만 와봐", "네 엄마가 수건 던지라고 소리친다"], "start": ["오늘 너 은퇴식이다", "1라운드에 끝낸다", "인사는 했냐? 마지막이니까", "벨트는 내 거다", "시작하자, 금방 끝나", "부모님 오셨냐? 잘 보시라 해"], "pDown": ["1, 2, 3... 그냥 누워있어", "봤지? 이게 차이야", "일어나지 마라, 진심이다", "그 바닥 편하지?", "엄마 품보다 링 바닥이 좋냐?"], "oDown": ["...방금 건 미끄러진 거야", "운이다 운", "가만 안 둔다", "이제 진짜 화났다"]};
+const TALK = {"general": ["야 너 진짜 그게 최선이야?", "보라매에서 이렇게 약한 놈은 처음 본다", "10전 10승, 오늘 11승 찍는다", "너 링 잘못 찾아온 거 아니냐", "발이 왜 그렇게 무거워, 시멘트 신었냐", "내 그림자도 너보다 빠르겠다", "주먹이 아니라 솜사탕이네", "졸리다 빨리 좀 와라", "너 유튜브로 복싱 배웠지?", "관중들이 돈 아깝대", "한 대만 맞아봐, 인생 리셋된다", "눈 감고 해도 이기겠다", "그 가드는 장식이냐", "땀 냄새 여기까지 난다", "숨 쉬는 소리가 더 크다", "챔피언 벨트 구경은 하고 가라", "너 스파링 상대로도 안 써", "코치가 너 버렸냐?", "지금 기권하면 박수는 쳐줄게", "이게 시합이야 산책이야", "내 잽 하나에 네 커리어 끝", "너 무슨 체급이야, 깃털급?", "폰 보면서 싸워도 이기겠다", "오늘 KO 하이라이트 주인공 정해졌네", "잘 봐, 이게 서울 챔피언이다", "너 입장할 때 BGM도 없더라", "체육관 회비 아깝다", "복싱은 주먹으로 하는 거야, 기도로 하는 게 아니라", "너 같은 애 열 명 눕혔어", "들어와, 카운터 기다린다", "이 스탠스 처음 보지? 페레이라다", "내 왼손 훅 조심해라", "한 발만 들어와 봐, 왼손 나간다", "발 좀 봐, 넌 서 있는 과녁이야", "십본윤 이름 세 글자 똑똑히 외워둬", "너네 엄마가 너 이러고 다니는 거 아냐?", "집에 가서 엄마한테 일러라, 맞았다고", "니 엄마가 링에 올라와도 너보단 잘 치겠다", "너네 아빠도 주먹이 이렇게 약하냐? 유전이네", "엄마한테 오늘 늦는다고 전화해, 병원 들러야 되니까", "너네 집 가훈이 '맞고 살자'냐?", "너네 할머니 부채질이 더 세겠다", "너네 아빠한테 복싱 말고 바둑 배우라 해", "엄마가 싸준 도시락은 먹고 왔냐? 마지막 식사일 텐데", "너네 가족 단톡방에 내 KO 영상 올라간다", "너네 엄마도 아까 나 응원하더라", "니 동생이 대신 나왔으면 좀 나았을 텐데", "너네 집 족보에 '십본윤한테 맞음' 추가해라", "너네 아빠가 너 볼 때마다 한숨 쉬는 이유 알겠다", "너네 엄마 잔소리가 니 잽보다 아프겠다", "명절에 친척들 앞에서 이 영상 틀어줄게", "너 집에서도 엄마한테 맞고 사냐", "너네 엄마 미역국 끓여놓으셨더라, 다시 태어나라고", "니네 아빠 정장 빌려 입고 왔냐, 어깨가 남네", "니 엄마 등짝 스매싱이 더 무섭겠다"], "dodge": ["어딜 봐, 여기야", "느려 느려", "바람 소리만 나네", "허공이랑 싸우냐", "슥— 안 보이지?", "그거 맞으라고 친 거야?", "눈 감고도 피한다", "너 지금 공기 때리고 있어", "또 빗나갔네~", "잡을 수 있으면 잡아봐", "춤추냐?", "헛스윙 장인 납셨네", "니 엄마 손이 더 빠르겠다", "내 잔상이랑 싸우는 중이야"], "hit": ["아프지?", "이게 서울 챔피언 주먹이다", "정신 차려", "한 대 더 줄까?", "앉아", "엄마 보고 싶지?", "그대로 누워", "턱 괜찮냐", "소리 좋네", "이제 시작이야", "집 주소 불러, 택배로 보내줄게", "엄마한테 사진 찍어 보내라"], "hurt": ["...간지럽네", "모기 물렸나", "운 좋았다", "그걸로 끝이야?", "좋아, 이제 좀 재밌네", "실수 한 번 했다", "너 지금 큰일 났다", "화나게 했네", "방금 건 봐준 거야"], "low": ["이제 끝낼 시간", "들어와 봐, 기다린다", "카운터 하나면 끝이야", "도망가지 마", "왜, 무서워?", "숨 넘어가겠다", "기권 수건 던져줄까?", "엄마 부를래?", "한 발짝만 와봐", "네 엄마가 수건 던지라고 소리친다"], "start": ["오늘 너 은퇴식이다", "1라운드에 끝낸다", "인사는 했냐? 마지막이니까", "벨트는 내 거다", "시작하자, 금방 끝나", "부모님 오셨냐? 잘 보시라 해"], "pDown": ["1, 2, 3... 그냥 누워있어", "봤지? 이게 차이야", "일어나지 마라, 진심이다", "그 바닥 편하지?", "엄마 품보다 링 바닥이 좋냐?"], "oDown": ["...방금 건 미끄러진 거야", "운이다 운", "가만 안 둔다", "이제 진짜 화났다"]};
 const CROWD = {"general": ["십본윤! 십본윤!", "보라매! 보라매!", "도전자 힘내!", "와 저 피하는 거 봐", "가드 올려!!", "들어가! 들어가!", "피해!!", "어우 무섭다", "챔피언 미쳤다", "오늘 이변 나오냐?", "도전자 아직 살아있다!", "바디 쳐 바디!", "왼손! 왼손!", "링 위에 귀신 있냐", "치킨 끝나기 전에 오나", "직관 온 보람 있다", "십본윤 사인 받고 싶다", "카운터 조심해!!", "와 발 빠르다", "심판 뭐해!", "한 대만 맞혀라!", "저거 사람이야?", "보라매공원에서 맨날 뛰던 그 형이다", "엄마 나 TV 나와?", "도전자 기죽지 마!", "입 좀 그만 털어라 십본윤!", "말이 너무 많은데?"], "playerHit": ["들어갔다!!!", "와아아아!", "맞혔다 맞혔어!", "이변이다!!", "도전자 미쳤다!", "십본윤이 맞았다고?!"], "champHit": ["오우...", "아 저건 아프다", "끝났다 끝났어", "소리 봐라", "턱 날아갔다", "으아..."], "dodge": ["또 피했어?!", "저걸 어떻게 피해", "매트릭스냐", "허공 때리네", "이게 십본윤이다"], "perfect": ["슥빡 미쳤다!!", "챔피언이 휘청한다!", "지금이야!!", "들어가!!!"], "down": ["다운!!!", "와 쓰러졌다!", "카운트! 카운트!", "일어나!!!"], "cm": ["챔피언 기다린다…", "들어가면 죽는다", "조심해!!!", "숨 막힌다"]};
 const SPECIALS = TECH.filter(t => !t.dodge), COUNTERS = TECH.filter(t => t.dodge);
 SPECIALS.forEach(t => { t.close = PUNCH[t.seq[0]].range <= 0.85; });
@@ -931,6 +972,12 @@ function crowd(cat, chance = 1) {
   G.crowdB.push({ txt: pick(CROWD[cat]), x: rnd(0.12, 0.88), y: rnd(0.2, 0.32), t: 0, big: cat !== 'general' });
   if (G.crowdB.length > 4) G.crowdB.shift();
 }
+const SIGNATURE = [
+  { name: '카운터 스텝 — 레프트 훅', dodge: 'back', seq: ['hook'] },
+  { name: '카운터 스텝 — 레프트 훅, 오버핸드', dodge: 'back', seq: ['hook', 'overhand'] },
+  { name: '풀백 레프트 훅', dodge: 'back', seq: ['check'] },
+  { name: '카운터 스텝 — 원투', dodge: 'back', seq: ['jab', 'straight'] },
+];
 const counterMode = () => G && G.me.hp / G.me.maxHp < 0.3;
 function banner(txt) {
   if (!G) return; G.banner = { txt, t: 0 };
@@ -946,7 +993,8 @@ function aiReact(op, me, type) {
   if (!cm && op.sta < 12) p = 0.75;
   if (Math.random() >= p) { if (Math.random() < 0.5 && op.st !== 'hit') { op.guard = true; op.guardT = 0.6; } return; }
   let opts = COUNTERS.filter(c => !(c.dodge === 'duck' && KIND[type] === 'upper') && !(c.vsLine && KIND[type] !== 'line'));
-  const c = pick(opts);
+  const r = Math.random();
+  const c = r < 0.35 ? pick(SIGNATURE) : r < 0.7 ? pick(COUNTERS.filter(c => c.dodge === 'back')) : pick(opts);
   op.st = 'idle'; op.guard = false; startDodge(op, c.dodge);
   const useC = cm || Math.random() < 0.7;
   op.counterQ = useC ? c.seq.slice() : null; op.counterName = useC ? c.name : null;
@@ -1056,7 +1104,7 @@ function update(dt, raw) {
 
   if (G.phase === 'ready') {
     for (const f of [me, op]) { f.vx *= 0.8; f.kb *= 0.8; f.t += dt * 1000; }
-    G.phaseT -= dt; if (G.phaseT <= 0) { G.phase = 'fight'; popText('파이트!', (me.x + op.x) / 2, 235, '#ff4a4a', true); if (G.round === 1 && G.time >= ROUND_TIME - 0.1) banner('비볼 스텝'); }
+    G.phaseT -= dt; if (G.phaseT <= 0) { G.phase = 'fight'; popText('파이트!', (me.x + op.x) / 2, 235, '#ff4a4a', true); if (G.round === 1 && G.time >= ROUND_TIME - 0.1) banner('카운터 스텝'); }
     return;
   }
   if (G.phase === 'count') { updateCount(dt); return; }
@@ -1139,7 +1187,6 @@ function stepFighter(f, o, dt) {
 function useSpecial(op, sp, dist) {
   banner(sp.name);
   op.combo = sp.seq.slice();
-  if (sp.dash && dist > punchRange(op, sp.seq[0]) - 10) { op.vx = op.dir * 450; op.dash = 0.22; op.cool = 0.1; return; }
   if (sp.feint) { startPunch(op, 'jab', true); op.cool = 0; return; }
   const first = op.combo.shift(); startPunch(op, first);
 }
@@ -1157,26 +1204,18 @@ function updateAI(op, me, dt) {
     op.combo = [];
   }
   const jabR = punchRange(op, 'jab'), myR = punchRange(me, 'jab');
-  const aggressive = 0.6 + (G.round - 1) * 0.1;
-  let want = Math.min(jabR * 0.85, myR > jabR ? jabR * 0.72 : jabR * 0.9);
+  const aggressive = 0.32 + (G.round - 1) * 0.08;
+  let want = Math.max(myR + 4, jabR * 0.8);   // 상대 사거리 바로 밖
   if (cm) want = myR + 8;                 // 카운터 모드: 내 사거리 바로 밖에서 기다림
   if (op.sta < 25 && !cm) want = jabR + 40;
   if (op.dash > 0) { op.st = 'move'; return; }
-  // 비볼 스텝: 사거리 끝에서 리듬 타며 인-아웃
+  // 페레이라식: 천천히 압박하며 상대 사거리 바로 밖에서 카운터를 노린다
   op.vx = lerp(op.vx, 0, 1 - Math.pow(0.002, dt));
   op.beat = (op.beat || 0) - dt;
   if (!op.stepA && op.beat <= 0) {
-    const gap = dist - want, tired = 0.6 + 0.4 * op.sta / 100;
-    let S;
-    if (gap > 22) S = Math.min(gap * 0.75, 55);
-    else if (gap < -18) S = -Math.min(-gap * 0.75, 55);
-    else S = (op.lastS > 0 ? -1 : 1) * rnd(14, 24);
-    if (!cm && Math.random() < 0.1 && dist < jabR) { S = -rnd(32, 44); popText('피벗 아웃', op.x, op.d.h + 26, '#d2b3ff'); }
-    startStep(op, S * tired, rnd(0.14, 0.19));
-    op.lastS = S;
-    op.beat = rnd(0.28, 0.42) / tired * (cm ? 1.15 : 1);
-    // 들어가는 스텝에 잽을 얹는다
-    if (!cm && S > 0 && op.cool <= 0 && dist - S <= jabR + 5 && Math.random() < 0.22 && op.sta > 20) { startPunch(op, Math.random() < 0.5 ? 'jab' : 'flicker'); op.cool = rnd(0.5, 0.9); return; }
+    const gap = dist - want;
+    if (Math.abs(gap) > 12) startStep(op, clamp(gap * 0.6, -26, 26), rnd(0.3, 0.38));
+    op.beat = rnd(0.7, 1.2);
   }
   op.st = op.stepA ? 'move' : 'idle';
   const meBusy = me.st === 'punch' && phaseOf(me)[0] === 'rec';
@@ -1188,7 +1227,7 @@ function updateAI(op, me, dt) {
     if (meBusy && dist <= jabR + 10) { startPunch(op, pick(['straight', 'hook', 'overhand'])); op.cool = 0.8; return; }
     if (Math.random() < aggressive * dt * 2.6) {
       if (Math.random() < 0.1 && dist <= jabR + 10) { startPunch(op, pick(['straight', 'hook']), true); op.cool = 0.3; return; } // 페인트
-      let list = SPECIALS.filter(sp => sp.dash || dist <= punchRange(op, sp.seq[0]) + 10);
+      let list = SPECIALS.filter(sp => dist <= punchRange(op, sp.seq[0]) + 10);
       if (dist < punchRange(op, 'hook')) list = SPECIALS.filter(sp => sp.close);
       if (!list.length) return;
       useSpecial(op, pick(list), dist);
