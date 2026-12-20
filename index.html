@@ -110,7 +110,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--red)}
       <li><b>10전 10승</b>무패</li>
       <li><b>10 KO</b>전부 넉아웃</li>
     </ul>
-    <div class="quote">"주먹 한 대도 못 맞힐걸. 맞으면 끝이다."<br>회피율이 매우 높고, 피하면서 바로 받아친다. 그의 연타를 피한 직후, 슥-빡 카운터로 되갚아라.</div>
+    <div class="quote">"주먹 한 대도 못 맞힐걸. 맞으면 끝이다."<br>보이는 주먹은 거의 다 피하고, 피하면서 바로 받아친다. 그가 주먹을 뻗는 순간, 그리고 그의 카운터를 피한 직후가 유일한 틈이다. 펀치 직후 회피를 누르면 바로 몸을 뺄 수 있다.</div>
     <div class="foot" style="justify-content:flex-start;margin-top:6px">
       <button class="btn" id="fightB">경기 시작</button>
       <button class="btn ghost" id="backB">스펙 다시</button>
@@ -203,7 +203,7 @@ function derive(h, w, arm, champ) {
   const reach = h * arm, armLen = reach * 0.41, bmi = w / (h / 100) ** 2;
   return {
     h, w, arm, reach, armLen, bmi, champ,
-    build: champ ? 1.16 : 1,                                   // 근육량
+    build: champ ? 0.9 : 1, musc: champ ? 1.14 : 1,               // 덩치 / 근육 모양
     power: Math.pow(w / 70, 0.8) * (champ ? 1.12 : 1),
     timeMul: Math.pow(w / 70, 0.28) * Math.pow(armLen / 72, 0.35) * (champ ? 0.8 : 1),
     hp: Math.round(100 * Math.pow(w / 70, 0.35) * (champ ? 1.35 : 1)),
@@ -219,8 +219,12 @@ const PUNCH = {
   straight: { wind: 140, act: 85,  rec: 230, dmg: 10, range: 1.06, sta: 8,  lead: false, stun: 300 },
   hook:     { wind: 180, act: 100, rec: 270, dmg: 14, range: 0.76, sta: 11, lead: true,  stun: 380 },
   upper:    { wind: 210, act: 100, rec: 310, dmg: 17, range: 0.62, sta: 13, lead: false, stun: 440 },
+  body:     { wind: 170, act: 100, rec: 280, dmg: 12, range: 0.82, sta: 10, lead: true,  stun: 400, low: true },
+  overhand: { wind: 250, act: 110, rec: 330, dmg: 20, range: 1.0,  sta: 15, lead: false, stun: 520 },
+  lupper:   { wind: 150, act: 95,  rec: 280, dmg: 13, range: 0.62, sta: 10, lead: true,  stun: 400 },
 };
-const PNAME = { jab: '잽', straight: '스트레이트', hook: '훅', upper: '어퍼컷' };
+const PNAME = { jab: '잽', straight: '스트레이트', hook: '훅', upper: '어퍼컷', body: '리버 블로', overhand: '오버핸드', lupper: '리드 어퍼' };
+const KIND = { jab: 'line', straight: 'line', overhand: 'line', hook: 'hook', body: 'hook', upper: 'upper', lupper: 'upper' };
 
 function makeFighter(d, isPlayer) {
   return {
@@ -251,7 +255,7 @@ function pose(f, back = 0, xo) {
   const d = f.d, h = d.h, dir = f.dir, B = d.build, T = now() - back / 1000;
   const t = f.t - back;
   const D = h * 0.125 * Math.sqrt(d.bmi / 22) * B;
-  const headR = h * 0.06 * (B > 1 ? 1.03 : 1);
+  const headR = h * 0.06;
   let crouch = 0, lean = 0.1, twist = 0, shift = 0, hdx = 0, hdy = 0, hrot = 0, heel = 0;
   const alive = f.st === 'idle' || f.st === 'move';
   const weave = f.isPlayer ? 0.5 : 1;
@@ -262,7 +266,7 @@ function pose(f, back = 0, xo) {
   }
   const ph = phaseOf(f, t);
   if (ph) {
-    const [p, k] = ph, type = f.p;
+    const [p, k] = ph, type = { overhand: 'straight', body: 'hook', lupper: 'upper' }[f.p] || f.p;
     const W = p === 'wind' ? easeOut(k) : 0;
     const A = p === 'act' ? easeOutBack(k) : p === 'rec' ? 1 - easeInOut(k) : 0;
     if (type === 'jab') { shift = 7 * A; lean += 0.07 * A; twist = 0.15 * W - 0.3 * A; }
@@ -276,6 +280,9 @@ function pose(f, back = 0, xo) {
       crouch += h * 0.1 * dip - h * 0.03 * A * (p !== 'wind' ? 1 : 0);
       lean += 0.18 * dip - 0.12 * A; twist = -0.2 * W + 0.7 * A; shift = 6 * A; heel = A * 0.6;
     }
+    if (f.p === 'body') { crouch += h * 0.07 * (W + A); lean += 0.12 * A; }
+    if (f.p === 'overhand') { lean += 0.1 * A - 0.06 * W; shift += 5 * A; }
+    if (f.p === 'lupper') twist = -twist * 0.6;
   }
   if (f.st === 'dodge' && f.dodge) {
     const pr = clamp(t / f.dodge.dur, 0, 1);
@@ -318,23 +325,27 @@ function gloves(f, P, other, back = 0) {
   if (f.guard && f.st !== 'punch') { L = V(hd.x + dir * r * 1.3, hd.y + r * 0.15); R = V(hd.x + dir * r * 1.05, hd.y - r * 0.4); }
   if (f.blockT > 0) { L.x -= dir * 6 * f.blockT; R.x -= dir * 6 * f.blockT; }
   if (f.st === 'stun') { L = V(L.x - dir * 8, L.y - aL * 0.3); R = V(R.x - dir * 4, R.y - aL * 0.35); }
+  if (f.shell && f.st !== 'punch' && !f.guard) { L = V(P.sh.x + dir * aL * 0.3, P.sh.y - aL * 0.48); R = V(hd.x + dir * r * 0.9, hd.y - r * 0.7); }
   if (f.snap > 0.2) { L.x += dir * 6 * f.snap; L.y += 8 * f.snap; R.y -= 6 * f.snap; }
   if (f.st === 'down') { L = V(P.sh.x + dir * 14, P.sh.y - aL * 0.7); R = V(P.sh.x - dir * 6, P.sh.y - aL * 0.75); }
   const ph = phaseOf(f, f.t - back);
   if (ph) {
     const lead = PUNCH[f.p].lead, g = lead ? L : R, sh = lead ? P.leadSh : P.rearSh;
-    let tgt = other ? pose(other).head : V(sh.x + dir * aL, sh.y);
+    let tgt = V(sh.x + dir * aL, sh.y);
+    if (other) { const op = pose(other); tgt = PUNCH[f.p].low ? V(op.hip.x + op.u.x * op.tl * 0.45, op.hip.y + op.u.y * op.tl * 0.45) : op.head; }
+    const kd = KIND[f.p];
     let tx = tgt.x - dir * 2, ty = tgt.y - 3;
-    const mr = aL * (f.p === 'hook' ? 0.88 : f.p === 'upper' ? 0.82 : 1.02);
+    const mr = aL * (kd === 'hook' ? 0.88 : kd === 'upper' ? 0.82 : 1.02);
     const dx = tx - sh.x, dy = ty - sh.y, dd = Math.hypot(dx, dy);
     if (dd > mr) { tx = sh.x + dx / dd * mr; ty = sh.y + dy / dd * mr; }
     const [p, k] = ph;
     let gx = g.x, gy = g.y;
-    if (f.p === 'jab' || f.p === 'straight') {
-      if (p === 'wind') { const e = easeOut(k); gx = g.x - dir * aL * 0.1 * e; gy = g.y - 2 * e; }
-      else if (p === 'act') { const e = easeOut(Math.min(1, k * 1.3)); gx = lerp(g.x, tx, e); gy = lerp(g.y, ty, e); }
+    if (kd === 'line') {
+      const oh = f.p === 'overhand';
+      if (p === 'wind') { const e = easeOut(k); gx = g.x - dir * aL * (oh ? 0.2 : 0.1) * e; gy = g.y + (oh ? 12 : -2) * e; }
+      else if (p === 'act') { const e = easeOut(Math.min(1, k * 1.3)); gx = lerp(g.x, tx, e); gy = lerp(oh ? g.y + 12 : g.y, ty, e) + (oh ? Math.sin(e * Math.PI) * 16 : 0); }
       else { const e = easeInOut(k); gx = lerp(tx, g.x, e); gy = lerp(ty, g.y, e); }
-    } else if (f.p === 'hook') {
+    } else if (kd === 'hook') {
       const wide = V(sh.x + dir * aL * 0.15, sh.y + 4);
       if (p === 'wind') { const e = easeOut(k); gx = lerp(g.x, wide.x, e); gy = lerp(g.y, wide.y, e); up[lead ? 'L' : 'R'] = e > 0.3; }
       else if (p === 'act') { const e = easeOut(Math.min(1, k * 1.25)); gx = lerp(wide.x, tx, e); gy = lerp(wide.y, ty, e) + Math.sin(e * Math.PI) * 9; up[lead ? 'L' : 'R'] = true; }
@@ -426,7 +437,7 @@ function drawArm(c, f, P, sh, g, elbowUp, far, isLead) {
 }
 
 function drawTorso(c, f, P) {
-  const { hip, u, n, D, B, tl } = P;
+  const { hip, u, n, D, tl } = P; const B = f.d.musc;
   const fat = f.d.bmi > 28 && !f.d.champ ? (f.d.bmi - 28) / 8 : 0;
   const pt = (t, o) => V(hip.x + u.x * tl * t + n.x * o, hip.y + u.y * tl * t + n.y * o);
   const pts = [
@@ -629,7 +640,7 @@ function startFight() {
   const me = makeFighter(curSpec(), true), op = makeFighter(OPPD, false);
   me.x = -140; me.dir = 1; op.x = 140; op.dir = -1;
   G = { me, op, round: 1, time: ROUND_TIME, parts: [], texts: [], slow: 0, slowK: 1, stop: 0, shake: 0, zoom: 1, zoomT: 1, flash: 0, red: 0,
-        phase: 'ready', phaseT: 1.8, hist: [], camX: 0, camS: 1, flashes: [] };
+        phase: 'ready', phaseT: 1.8, hist: [], banner: null, camX: 0, camS: 1, flashes: [] };
   show('none'); $('hud').classList.add('on');
   running = true; paused = false; last = performance.now();
   sfx('bell');
@@ -699,7 +710,7 @@ function startPunch(f, type, feint) {
   const P = PUNCH[type];
   if (f.sta < P.sta * 0.5) { if (f.isPlayer) popText('지침…', f.x, f.d.h + 20, '#aaa'); return false; }
   f.chain = 0; f.st = 'punch'; f.p = type; f.t = 0; f.pHit = false; f.feint = !!feint; f.trail = [];
-  f.swkP = f.swk > 0; f.pMul = f.swkP ? 0.72 : 1; f.swk = 0;
+  f.swkP = f.swk > 0; f.pMul = f.swkP ? (f.isPlayer ? 0.72 : 0.88) : 1; f.swk = 0;
   if (!feint) { f.sta = Math.max(0, f.sta - P.sta); f.punches++; }
   if (f.isPlayer) aiReact(G.op, f, type);
   return true;
@@ -711,25 +722,32 @@ function startDodge(f, kind) {
   sfx('slip');
 }
 
-// 챔피언의 회피 판단
+// 챔피언의 회피 판단 + 카운터 기술
+const COUNTERS = [
+  { name: '풀 카운터', dodge: 'back', seq: ['straight'] },
+  { name: '슥-빡 훅', dodge: 'slip', seq: ['hook'] },
+  { name: '위빙 리버 블로', dodge: 'duck', seq: ['body', 'hook'] },
+  { name: '크로스 카운터', dodge: 'slip', seq: ['overhand'] },
+  { name: '더킹 어퍼', dodge: 'duck', seq: ['upper', 'hook'] },
+  { name: '숄더롤 카운터', dodge: 'slip', seq: ['straight', 'hook'], vsLine: true },
+  { name: '백스텝 원투', dodge: 'back', seq: ['jab', 'straight'] },
+];
+const counterMode = () => G && G.me.hp / G.me.maxHp < 0.3;
+function banner(txt) { if (G) G.banner = { txt, t: 0 }; }
 function aiReact(op, me, type) {
   if (!(op.st === 'idle' || op.st === 'move' || (op.st === 'hit' && op.chain >= 2))) return;
   const dist = Math.abs(op.x - me.x);
   if (dist > punchRange(me, type) + 45) return;
   if (me.swkP) return; // 슥빡 카운터는 너무 빨라서 못 읽음
-  const hist = G.hist; hist.push(type); if (hist.length > 4) hist.shift();
-  const same = hist.filter(h => h === type).length - 1;
-  let p = 0.72 + same * 0.07;
-  p *= 0.45 + 0.55 * (op.sta / 100);
-  p -= op.tired;
-  p -= (1 - op.hp / op.maxHp) * 0.18;
-  if (type === 'jab') p -= 0.08;
-  if (op.st === 'hit') p = 0.85;
-  if (Math.random() < clamp(p, 0.15, 0.9)) {
-    const kind = type === 'hook' ? (Math.random() < 0.75 ? 'duck' : 'back') : type === 'upper' ? (Math.random() < 0.7 ? 'back' : 'slip') : pick(['slip', 'slip', 'duck', 'back']);
-    op.st = 'idle'; startDodge(op, kind);
-    op.counterQ = Math.random() < 0.65 ? pick(['straight', 'hook', 'upper', 'straight']) : null;
-  } else if (Math.random() < 0.35 && op.st !== 'hit') { op.guard = true; op.guardT = 0.6; }
+  const cm = counterMode();
+  let p = cm ? 1 : 0.96;
+  if (!cm && op.sta < 12) p = 0.75;
+  if (Math.random() >= p) { if (Math.random() < 0.5 && op.st !== 'hit') { op.guard = true; op.guardT = 0.6; } return; }
+  let opts = COUNTERS.filter(c => !(c.dodge === 'duck' && KIND[type] === 'upper') && !(c.vsLine && KIND[type] !== 'line'));
+  const c = pick(opts);
+  op.st = 'idle'; op.guard = false; startDodge(op, c.dodge);
+  const useC = cm || Math.random() < 0.7;
+  op.counterQ = useC ? c.seq.slice() : null; op.counterName = useC ? c.name : null;
 }
 
 function resolveHit(att, def) {
@@ -738,7 +756,8 @@ function resolveHit(att, def) {
   if (def.st === 'down') return;
   if (def.st === 'dodge') {
     const k = def.dodge.kind, e = def.t / def.dodge.dur;
-    if (k === 'duck' && type === 'upper') return land(att, def, type, 1.5, '숙인 순간 어퍼!');
+    if (k === 'duck' && KIND[type] === 'upper') return land(att, def, type, 1.5, '숙인 순간 어퍼!');
+    if (k === 'duck' && type === 'body') return land(att, def, type, 1.3, '숙인 몸통에 리버!');
     def.dodge.ok = true; def.swk = 0.6;
     const hd = pose(def).head;
     popText('슥', hd.x + def.dir * -10, hd.y + 30, def.isPlayer ? '#9fd0ff' : '#d2b3ff', true);
@@ -750,7 +769,7 @@ function resolveHit(att, def) {
     return;
   }
   if (def.guard && def.st !== 'punch' && def.st !== 'stun') {
-    const mul = type === 'upper' ? 0.55 : 0.25;
+    const mul = type === 'body' ? 0.75 : KIND[type] === 'upper' ? 0.55 : 0.25;
     def.sta = Math.max(0, def.sta - 6); def.blockT = 1;
     return land(att, def, type, mul, null, true);
   }
@@ -763,7 +782,7 @@ function land(att, def, type, mul, note, blocked) {
   if (att.swkP && !blocked) { mul *= 1.35; note = '빡!'; }
   let dmg = Math.max(0.5, P.dmg * att.d.power * mul * def.d.defMul * (0.55 + 0.45 * att.sta / 100));
   def.hp -= dmg; att.dealt += dmg; def.lagT = 0.45;
-  const hp = pose(def).head, ix = hp.x - def.dir * -2, iy = hp.y - 2;
+  const dp = pose(def), hp = P.low ? V(dp.hip.x + dp.u.x * dp.tl * 0.45 + dp.dir * dp.D * 0.4, dp.hip.y + dp.u.y * dp.tl * 0.45) : dp.head, ix = hp.x - def.dir * -2, iy = hp.y - 2;
   if (blocked) {
     impact(ix + def.dir * 8, iy - 6, att.dir, dmg, 'block');
     def.kb += att.dir * 70; G.shake = Math.max(G.shake, 3); G.stop = 0.035; sfx('block');
@@ -771,7 +790,8 @@ function land(att, def, type, mul, note, blocked) {
   } else {
     att.landed++;
     const t = now(); att.hits = t - att.lastHit < 1.3 ? att.hits + 1 : 1; att.lastHit = t;
-    def.snap = clamp(0.45 + dmg / 14, 0.45, 1); def.snapType = type;
+    def.snap = clamp(0.45 + dmg / 14, 0.45, 1); def.snapType = KIND[type] === 'upper' ? 'upper' : type === 'body' ? 'body' : type;
+    if (type === 'body') { def.sta = Math.max(0, def.sta - 18); def.snap *= 0.5; }
     if (def.st !== 'down') { def.st = 'hit'; def.t = 0; def.hitDur = P.stun * (mul > 1 ? 1.3 : 1); def.dodge = null; def.trail = []; }
     if (!def.isPlayer) { def.tired = Math.min(0.45, def.tired + 0.09 * mul); def.chain++; }
     def.combo = []; def.kb += att.dir * (90 + dmg * 14);
@@ -814,6 +834,7 @@ function loop(tms) {
 
 function update(dt, raw) {
   const { me, op } = G;
+  if (G.banner) { G.banner.t += raw; if (G.banner.t > 1.4) G.banner = null; }
   G.texts.forEach(t => t.t += raw); G.texts = G.texts.filter(t => t.t < 1.1);
   for (const p of G.parts) { p.t += dt; if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'drop' || p.k === 'spark') p.vy -= 700 * dt; if (p.k === 'dust') { p.vx *= 0.95; p.vy *= 0.92; } if (p.y < 0 && p.k === 'drop') { p.y = 0; p.vy = 0; p.vx *= 0.3; } } }
   G.parts = G.parts.filter(p => p.t < p.life);
@@ -843,6 +864,7 @@ function update(dt, raw) {
   me.guard = !!held.guard && me.st !== 'punch';
   if (me.bufT > 0) me.bufT -= dt;
   const dodgeCancel = me.st === 'dodge' && me.dodge && me.dodge.ok && me.t > me.dodge.dur * 0.45;
+  if (me.st === 'punch' && me.buf === 'dodge' && me.bufT > 0 && me.sta >= 4 && phaseOf(me)[0] === 'rec') { me.buf = null; me.st = 'idle'; me.trail = []; startDodge(me, 'slip'); }
   if ((canAct(me) || dodgeCancel) && me.buf && me.bufT > 0) {
     const k = me.buf;
     if (k === 'dodge') { if (!dodgeCancel && me.sta >= 4) { me.buf = null; startDodge(me, 'slip'); } }
@@ -888,7 +910,7 @@ function stepFighter(f, o, dt) {
     if (f.trail.length) f.trail.shift();
     if (f.st === 'dodge') {
       if (f.dodge.kind === 'back') f.vx *= Math.pow(0.02, dt);
-      if (!f.isPlayer && f.counterQ && f.t >= f.dodge.dur * 0.5) { const q = f.counterQ; f.counterQ = null; f.st = 'idle'; f.dodge = null; startPunch(f, q); return; }
+      if (!f.isPlayer && f.counterQ && f.t >= f.dodge.dur * 0.5) { const q = f.counterQ; f.counterQ = null; f.st = 'idle'; f.dodge = null; if (f.counterName) banner(f.counterName); f.swk = 0.5; startPunch(f, q[0]); f.combo = q.slice(1); f.cool = 0; return; }
       if (f.t >= f.dodge.dur) { f.st = 'idle'; f.t = 0; f.dodge = null; if (f.isPlayer) f.lag = 0.12; }
     } else if (f.st === 'hit') {
       if (f.t >= f.hitDur) { f.st = 'idle'; f.t = 0; }
@@ -900,9 +922,32 @@ function stepFighter(f, o, dt) {
 }
 
 // 챔피언 AI
-const COMBOS = [['jab', 'jab', 'straight'], ['jab', 'straight', 'hook'], ['hook', 'upper'], ['straight'], ['jab', 'hook'], ['upper', 'hook', 'straight'], ['jab', 'straight', 'hook', 'upper'], ['jab']];
+const SPECIALS = [
+  { name: '더블 잽 스트레이트', seq: ['jab', 'jab', 'straight'] },
+  { name: '원-투-쓰리', seq: ['jab', 'straight', 'hook'] },
+  { name: '스텝인 리버 블로', seq: ['jab', 'body'], dash: true },
+  { name: '상하 더블 훅', seq: ['body', 'hook'], close: true },
+  { name: '페인트 오버핸드', seq: ['overhand'], feint: true },
+  { name: '스텝인 어퍼', seq: ['lupper', 'upper', 'hook'], dash: true, close: true },
+  { name: '6연타 러시', seq: ['jab', 'straight', 'hook', 'body', 'upper', 'overhand'], dash: true },
+  { name: '바디-바디-헤드', seq: ['body', 'body', 'hook'], close: true },
+  { name: '잽-오버핸드', seq: ['jab', 'overhand'] },
+  { name: '훅-어퍼-훅', seq: ['hook', 'upper', 'hook'], close: true },
+  { name: '원-투-리버-훅', seq: ['jab', 'straight', 'body', 'hook'] },
+];
+function useSpecial(op, sp, dist) {
+  banner(sp.name);
+  op.combo = sp.seq.slice();
+  if (sp.dash && dist > punchRange(op, sp.seq[0]) - 10) { op.vx = op.dir * 450; op.dash = 0.22; op.cool = 0.1; return; }
+  if (sp.feint) { startPunch(op, 'jab', true); op.cool = 0; return; }
+  const first = op.combo.shift(); startPunch(op, first);
+}
 function updateAI(op, me, dt) {
-  op.think -= dt; op.cool -= dt; op.dash -= dt;
+  op.think -= dt; op.cool -= dt; op.dash -= dt; op.taunt = (op.taunt || 3) - dt;
+  const cm = counterMode();
+  op.shell = cm;
+  if (cm && !op.cmShown) { op.cmShown = true; banner('카운터 모드 — 들어오면 끝이다'); }
+  if (!cm) op.cmShown = false;
   if (!(op.st === 'idle' || op.st === 'move')) return;
   const dist = Math.abs(op.x - me.x);
   if (op.combo.length && op.cool <= 0) {
@@ -911,30 +956,35 @@ function updateAI(op, me, dt) {
     op.combo = [];
   }
   const jabR = punchRange(op, 'jab'), myR = punchRange(me, 'jab');
-  const aggressive = 0.55 + (1 - me.hp / me.maxHp) * 0.4 + (G.round - 1) * 0.08;
+  const aggressive = 0.6 + (G.round - 1) * 0.1;
   let want = Math.min(jabR * 0.85, myR > jabR ? jabR * 0.72 : jabR * 0.9);
-  if (op.sta < 25) want = jabR + 40;
+  if (cm) want = myR + 8;                 // 카운터 모드: 내 사거리 바로 밖에서 기다림
+  if (op.sta < 25 && !cm) want = jabR + 40;
   if (op.dash > 0) { op.st = 'move'; return; }
   let v = 0;
   if (dist > want + 10) v = 1; else if (dist < want - 25) v = -0.7;
   if (op.think <= 0) {
-    op.think = rnd(0.25, 0.65); op.jitter = rnd(-0.6, 0.6);
-    // 스텝 인/아웃
-    if (Math.random() < 0.18 && dist > jabR * 0.9 && dist < jabR + 120 && op.sta > 35) { op.vx = op.dir * 430; op.dash = 0.2; op.combo = pick(COMBOS).slice(); op.cool = 0.12; return; }
-    if (Math.random() < 0.12 && dist < jabR) { op.vx = -op.dir * 330; op.dash = 0.18; return; }
+    op.think = rnd(0.25, 0.65); op.jitter = rnd(-0.6, 0.6) * (cm ? 0.5 : 1);
+    if (!cm && Math.random() < 0.12 && dist < jabR) { op.vx = -op.dir * 330; op.dash = 0.18; return; }
   }
   v = clamp(v + (op.jitter || 0), -1, 1);
   op.vx = lerp(op.vx, v * op.dir * op.d.move * (0.6 + 0.4 * op.sta / 100), 1 - Math.pow(0.002, dt));
   op.st = Math.abs(v) > 0.1 ? 'move' : 'idle';
-  if (op.cool <= 0 && dist <= jabR + 10 && op.sta > 20) {
-    const meBusy = me.st === 'punch' && phaseOf(me)[0] === 'rec';
-    if (meBusy || Math.random() < aggressive * dt * 2.4) {
-      if (!meBusy && Math.random() < 0.13) { startPunch(op, pick(['straight', 'hook']), true); op.cool = 0.3; return; } // 페인트
-      let c = pick(COMBOS).slice();
-      if (dist < punchRange(op, 'hook')) c = pick([['hook', 'upper'], ['upper', 'hook', 'straight'], ['hook', 'hook', 'straight']]).slice();
-      if (meBusy) c = [pick(['straight', 'hook'])];
-      const first = c.shift(); op.combo = c;
-      if (startPunch(op, first)) op.cool = rnd(0.9, 1.7) / (0.8 + aggressive * 0.4);
+  const meBusy = me.st === 'punch' && phaseOf(me)[0] === 'rec';
+  if (cm) {
+    if (op.taunt <= 0) { op.taunt = rnd(3, 5); popText(pick(['들어와 봐', '왜, 무서워?', '끝내줄게', '...']), op.x, op.d.h + 34, '#d2b3ff'); }
+    if (meBusy && op.cool <= 0 && dist <= punchRange(op, 'straight') + 10) { banner('빈틈 카운터'); startPunch(op, 'straight'); op.combo = ['hook']; op.cool = 0.6; }
+    return; // 먼저 공격하지 않는다
+  }
+  if (op.cool <= 0 && dist <= jabR + 90 && op.sta > 20) {
+    if (meBusy && dist <= jabR + 10) { startPunch(op, pick(['straight', 'hook', 'overhand'])); op.cool = 0.8; return; }
+    if (Math.random() < aggressive * dt * 2.6) {
+      if (Math.random() < 0.1 && dist <= jabR + 10) { startPunch(op, pick(['straight', 'hook']), true); op.cool = 0.3; return; } // 페인트
+      let list = SPECIALS.filter(sp => sp.dash || dist <= punchRange(op, sp.seq[0]) + 10);
+      if (dist < punchRange(op, 'hook')) list = SPECIALS.filter(sp => sp.close);
+      if (!list.length) return;
+      useSpecial(op, pick(list), dist);
+      op.cool = rnd(1.0, 1.8) / (0.8 + aggressive * 0.4);
     }
   }
 }
@@ -1110,6 +1160,14 @@ function drawHUD(c, W, H) {
   c.textAlign = 'center'; c.fillStyle = '#fff';
   c.font = '22px "Black Han Sans"'; c.fillText(Math.ceil(G.time), W / 2, top + 22);
   c.font = '700 11px "Noto Sans KR"'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText(`${G.round}R / ${ROUNDS}`, W / 2, top + 38);
+  if (G.banner) {
+    const b = G.banner, k = b.t / 1.4, sc = b.t < 0.12 ? lerp(1.6, 1, b.t / 0.12) : 1;
+    c.save(); c.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; c.translate(W / 2, top + 106); c.scale(sc, sc);
+    c.font = `${Math.min(30, H * 0.075)}px "Black Han Sans"`; const tw = c.measureText(b.txt).width + 36;
+    c.fillStyle = 'rgba(91,33,182,.88)'; c.beginPath(); c.moveTo(-tw / 2 + 10, -22); c.lineTo(tw / 2 + 10, -22); c.lineTo(tw / 2 - 10, 12); c.lineTo(-tw / 2 - 10, 12); c.fill();
+    c.fillStyle = '#ffc83d'; c.fillRect(-tw / 2 - 10, 12, tw, 3);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(b.txt, 0, 4); c.restore();
+  }
   if (me.hits >= 2 && now() - me.lastHit < 1.3) {
     c.save(); c.textAlign = 'left'; c.font = `${26 + me.hits * 2}px "Black Han Sans"`; c.fillStyle = '#ffc83d';
     c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 5; const tx = `${me.hits} 연타`;
