@@ -103,12 +103,14 @@ input[type=range]{width:100%;height:32px;accent-color:var(--red)}
 <section class="screen" id="intro">
   <div class="card">
     <div class="tag">보라매 대표 · 서울시 챔피언</div>
-    <h2>보라매의 괴물<br>강철수</h2>
+    <h2>보라매의 괴물<br>십본윤</h2>
     <ul>
       <li><b>176cm</b>키</li>
       <li><b>91kg</b>헤비급</li>
       <li><b>10전 10승</b>무패</li>
       <li><b>10 KO</b>전부 넉아웃</li>
+      <li><b>기술 150종</b>콤비·카운터</li>
+      <li><b id="seenN">0/150</b>목격한 기술</li>
     </ul>
     <div class="quote">"주먹 한 대도 못 맞힐걸. 맞으면 끝이다."<br>보이는 주먹은 거의 다 피하고, 피하면서 바로 받아친다. 그가 주먹을 뻗는 순간, 그리고 그의 카운터를 피한 직후가 유일한 틈이다. 펀치 직후 회피를 누르면 바로 몸을 뺄 수 있다.</div>
     <div class="foot" style="justify-content:flex-start;margin-top:6px">
@@ -222,9 +224,17 @@ const PUNCH = {
   body:     { wind: 170, act: 100, rec: 280, dmg: 12, range: 0.82, sta: 10, lead: true,  stun: 400, low: true },
   overhand: { wind: 250, act: 110, rec: 330, dmg: 20, range: 1.0,  sta: 15, lead: false, stun: 520 },
   lupper:   { wind: 150, act: 95,  rec: 280, dmg: 13, range: 0.62, sta: 10, lead: true,  stun: 400 },
+  flicker:  { wind: 60,  act: 70,  rec: 140, dmg: 4,  range: 1.05, sta: 3,  lead: true,  stun: 200 },
+  rbody:    { wind: 160, act: 95,  rec: 260, dmg: 11, range: 0.92, sta: 9,  lead: false, stun: 380, low: true },
+  superman: { wind: 270, act: 110, rec: 330, dmg: 19, range: 1.25, sta: 16, lead: false, stun: 520 },
+  frog:     { wind: 290, act: 120, rec: 340, dmg: 21, range: 0.95, sta: 16, lead: true,  stun: 560 },
+  bolo:     { wind: 320, act: 110, rec: 330, dmg: 18, range: 0.66, sta: 14, lead: false, stun: 500 },
+  check:    { wind: 140, act: 95,  rec: 260, dmg: 13, range: 0.8,  sta: 10, lead: true,  stun: 400 },
+  shovel:   { wind: 170, act: 100, rec: 280, dmg: 13, range: 0.7,  sta: 11, lead: true,  stun: 420, mid: true },
+  smash:    { wind: 230, act: 110, rec: 320, dmg: 18, range: 0.86, sta: 14, lead: false, stun: 500 },
 };
-const PNAME = { jab: '잽', straight: '스트레이트', hook: '훅', upper: '어퍼컷', body: '리버 블로', overhand: '오버핸드', lupper: '리드 어퍼' };
-const KIND = { jab: 'line', straight: 'line', overhand: 'line', hook: 'hook', body: 'hook', upper: 'upper', lupper: 'upper' };
+const PNAME = { jab: '잽', straight: '스트레이트', hook: '훅', upper: '어퍼컷', body: '리버 블로', overhand: '오버핸드', lupper: '리드 어퍼', flicker: '플리커', rbody: '바디 스트레이트', superman: '슈퍼맨 펀치', frog: '개구리 펀치', bolo: '볼로', check: '체크 훅', shovel: '쇼벨 훅', smash: '스매시' };
+const KIND = { jab: 'line', straight: 'line', overhand: 'line', hook: 'hook', body: 'hook', upper: 'upper', lupper: 'upper', flicker: 'line', rbody: 'line', superman: 'line', frog: 'upper', bolo: 'upper', check: 'hook', shovel: 'upper', smash: 'hook' };
 
 function makeFighter(d, isPlayer) {
   return {
@@ -256,7 +266,7 @@ function pose(f, back = 0, xo) {
   const t = f.t - back;
   const D = h * 0.125 * Math.sqrt(d.bmi / 22) * B;
   const headR = h * 0.06;
-  let crouch = 0, lean = 0.1, twist = 0, shift = 0, hdx = 0, hdy = 0, hrot = 0, heel = 0;
+  let crouch = 0, lean = 0.1, twist = 0, shift = 0, hdx = 0, hdy = 0, hrot = 0, heel = 0, jump = 0;
   const alive = f.st === 'idle' || f.st === 'move';
   const weave = f.isPlayer ? 0.5 : 1;
   if (f.st !== 'down') {
@@ -266,7 +276,7 @@ function pose(f, back = 0, xo) {
   }
   const ph = phaseOf(f, t);
   if (ph) {
-    const [p, k] = ph, type = { overhand: 'straight', body: 'hook', lupper: 'upper' }[f.p] || f.p;
+    const [p, k] = ph, type = { overhand: 'straight', rbody: 'straight', superman: 'straight', flicker: 'jab', body: 'hook', check: 'hook', smash: 'hook', lupper: 'upper', frog: 'upper', bolo: 'upper', shovel: 'upper' }[f.p] || f.p;
     const W = p === 'wind' ? easeOut(k) : 0;
     const A = p === 'act' ? easeOutBack(k) : p === 'rec' ? 1 - easeInOut(k) : 0;
     if (type === 'jab') { shift = 7 * A; lean += 0.07 * A; twist = 0.15 * W - 0.3 * A; }
@@ -282,7 +292,13 @@ function pose(f, back = 0, xo) {
     }
     if (f.p === 'body') { crouch += h * 0.07 * (W + A); lean += 0.12 * A; }
     if (f.p === 'overhand') { lean += 0.1 * A - 0.06 * W; shift += 5 * A; }
-    if (f.p === 'lupper') twist = -twist * 0.6;
+    if (f.p === 'lupper' || f.p === 'frog' || f.p === 'shovel') twist = -twist * 0.6;
+    if (f.p === 'rbody') { crouch += h * 0.08 * (W + A); lean += 0.1 * A; }
+    if (f.p === 'superman') { const hop = p === 'wind' ? Math.sin(k * Math.PI * 0.5) : p === 'act' ? Math.cos(k * Math.PI * 0.5) : 0; jump = hop * 18; shift += 30 * A + 12 * W; lean += 0.12 * A; heel = Math.max(heel, hop); }
+    if (f.p === 'frog') { crouch += h * 0.12 * W; jump = p === 'act' ? Math.sin(k * Math.PI) * 16 : 0; shift += 24 * A; }
+    if (f.p === 'check') { shift -= p === 'rec' ? 14 * (1 - A) : 0; twist -= 0.3 * A; }
+    if (f.p === 'smash' || f.p === 'shovel') { crouch += h * 0.04 * (W + A); lean += 0.08 * A; }
+    if (f.p === 'bolo' && p === 'wind') { lean += Math.sin(k * Math.PI * 3) * 0.06; hdx += Math.sin(k * Math.PI * 3) * 3; }
   }
   if (f.st === 'dodge' && f.dodge) {
     const pr = clamp(t / f.dodge.dur, 0, 1);
@@ -305,9 +321,9 @@ function pose(f, back = 0, xo) {
   const legLen = h * 0.48, tl = h * 0.29;
   const sp = h * 0.14 * (1 + (B - 1) * 0.6);
   const mv = Math.min(1, Math.abs(f.vx) / 90), sa = f.stepPh;
-  const ff = V(X + dir * (sp * 0.55 + Math.sin(sa) * 7 * mv + shift * 0.9), Math.max(0, Math.cos(sa)) * 4 * mv);
-  const bf = V(X - dir * (sp * 0.6 - Math.sin(sa + 1.3) * 6 * mv) + dir * shift * 0.35, heel * 5 + Math.max(0, -Math.cos(sa)) * 4 * mv);
-  const hip = V(X + dir * shift * 0.6, legLen * 0.95 - crouch + bounce * 0.5);
+  const ff = V(X + dir * (sp * 0.55 + Math.sin(sa) * 7 * mv + shift * 0.9), Math.max(0, Math.cos(sa)) * 4 * mv + jump * 0.9);
+  const bf = V(X - dir * (sp * 0.6 - Math.sin(sa + 1.3) * 6 * mv) + dir * shift * 0.35, heel * 5 + Math.max(0, -Math.cos(sa)) * 4 * mv + jump * 0.9);
+  const hip = V(X + dir * shift * 0.6, legLen * 0.95 - crouch + bounce * 0.5 + jump);
   const u = V(dir * Math.sin(lean), Math.cos(lean)), n = V(dir * Math.cos(lean), -Math.sin(lean));
   const sh = V(hip.x + u.x * tl, hip.y + u.y * tl);
   const neck = V(sh.x + u.x * h * 0.035, sh.y + u.y * h * 0.035);
@@ -332,7 +348,7 @@ function gloves(f, P, other, back = 0) {
   if (ph) {
     const lead = PUNCH[f.p].lead, g = lead ? L : R, sh = lead ? P.leadSh : P.rearSh;
     let tgt = V(sh.x + dir * aL, sh.y);
-    if (other) { const op = pose(other); tgt = PUNCH[f.p].low ? V(op.hip.x + op.u.x * op.tl * 0.45, op.hip.y + op.u.y * op.tl * 0.45) : op.head; }
+    if (other) { const op = pose(other); const lk = PUNCH[f.p].low ? 0.45 : PUNCH[f.p].mid ? 0.82 : 0; tgt = lk ? V(op.hip.x + op.u.x * op.tl * lk, op.hip.y + op.u.y * op.tl * lk) : op.head; }
     const kd = KIND[f.p];
     let tx = tgt.x - dir * 2, ty = tgt.y - 3;
     const mr = aL * (kd === 'hook' ? 0.88 : kd === 'upper' ? 0.82 : 1.02);
@@ -342,8 +358,9 @@ function gloves(f, P, other, back = 0) {
     let gx = g.x, gy = g.y;
     if (kd === 'line') {
       const oh = f.p === 'overhand';
-      if (p === 'wind') { const e = easeOut(k); gx = g.x - dir * aL * (oh ? 0.2 : 0.1) * e; gy = g.y + (oh ? 12 : -2) * e; }
-      else if (p === 'act') { const e = easeOut(Math.min(1, k * 1.3)); gx = lerp(g.x, tx, e); gy = lerp(oh ? g.y + 12 : g.y, ty, e) + (oh ? Math.sin(e * Math.PI) * 16 : 0); }
+      const fl = f.p === 'flicker', y0 = oh ? g.y + 12 : fl ? g.y - aL * 0.45 : g.y;
+      if (p === 'wind') { const e = easeOut(k); gx = g.x - dir * aL * (oh ? 0.2 : 0.1) * e; gy = lerp(g.y, oh || fl ? y0 : g.y - 2, e); }
+      else if (p === 'act') { const e = easeOut(Math.min(1, k * 1.3)); gx = lerp(g.x, tx, e); gy = lerp(y0, ty, e) + (oh ? Math.sin(e * Math.PI) * 16 : 0); }
       else { const e = easeInOut(k); gx = lerp(tx, g.x, e); gy = lerp(ty, g.y, e); }
     } else if (kd === 'hook') {
       const wide = V(sh.x + dir * aL * 0.15, sh.y + 4);
@@ -352,7 +369,8 @@ function gloves(f, P, other, back = 0) {
       else { const e = easeInOut(k); gx = lerp(tx, g.x, e); gy = lerp(ty, g.y, e); up[lead ? 'L' : 'R'] = e < 0.5; }
     } else {
       const low = V(sh.x + dir * aL * 0.18, sh.y - aL * 0.62);
-      if (p === 'wind') { const e = easeOut(k); gx = lerp(g.x, low.x, e); gy = lerp(g.y, low.y, e); }
+      if (p === 'wind' && f.p === 'bolo' && k < 0.8) { const a = k * Math.PI * 3.2; gx = sh.x - dir * Math.cos(a) * aL * 0.5; gy = sh.y - aL * 0.15 + Math.sin(a) * aL * 0.45; }
+      else if (p === 'wind') { const e = easeOut(k); gx = lerp(g.x, low.x, e); gy = lerp(g.y, low.y, e); }
       else if (p === 'act') { const e = Math.min(1, k * 1.25); gx = lerp(low.x, tx, easeIn(e) * 0.5 + e * 0.5); gy = lerp(low.y, ty, easeOut(e)); }
       else { const e = easeInOut(k); gx = lerp(tx, g.x, e); gy = lerp(ty, g.y, e); }
     }
@@ -634,16 +652,15 @@ addEventListener('resize', resize); resize();
 
 const ROUND_TIME = 75, ROUNDS = 3, RING = 330;
 let G = null, last = 0, running = false, paused = false;
-const crowd = Array.from({ length: 90 }, (_, i) => ({ x: i * 13.7 % 1 * 0 + (i / 90) * 1.5 - 0.25, y: Math.random(), r: rnd(0.8, 1.2) }));
 
 function startFight() {
   const me = makeFighter(curSpec(), true), op = makeFighter(OPPD, false);
   me.x = -140; me.dir = 1; op.x = 140; op.dir = -1;
   G = { me, op, round: 1, time: ROUND_TIME, parts: [], texts: [], slow: 0, slowK: 1, stop: 0, shake: 0, zoom: 1, zoomT: 1, flash: 0, red: 0,
-        phase: 'ready', phaseT: 1.8, hist: [], banner: null, camX: 0, camS: 1, flashes: [] };
+        phase: 'ready', phaseT: 1.8, hist: [], banner: null, talk: null, talkT: 3, crowdB: [], crowdT: 1.5, camX: 0, camS: 1, flashes: [] };
   show('none'); $('hud').classList.add('on');
   running = true; paused = false; last = performance.now();
-  sfx('bell');
+  sfx('bell'); say('start');
   requestAnimationFrame(loop);
 }
 function popText(txt, x, y, col, big) { G.texts.push({ txt, x, y, col, t: 0, big }); }
@@ -723,17 +740,182 @@ function startDodge(f, kind) {
 }
 
 // 챔피언의 회피 판단 + 카운터 기술
-const COUNTERS = [
-  { name: '풀 카운터', dodge: 'back', seq: ['straight'] },
-  { name: '슥-빡 훅', dodge: 'slip', seq: ['hook'] },
-  { name: '위빙 리버 블로', dodge: 'duck', seq: ['body', 'hook'] },
-  { name: '크로스 카운터', dodge: 'slip', seq: ['overhand'] },
-  { name: '더킹 어퍼', dodge: 'duck', seq: ['upper', 'hook'] },
-  { name: '숄더롤 카운터', dodge: 'slip', seq: ['straight', 'hook'], vsLine: true },
-  { name: '백스텝 원투', dodge: 'back', seq: ['jab', 'straight'] },
+const TECH = [
+{"name": "더블 잽 스트레이트", "seq": ["jab", "jab", "straight"]},
+{"name": "원-투-쓰리", "seq": ["jab", "straight", "hook"]},
+{"name": "스텝인 리버 블로", "seq": ["jab", "body"], "dash": 1},
+{"name": "상하 더블 훅", "seq": ["body", "hook"]},
+{"name": "페인트 오버핸드", "seq": ["overhand"], "feint": 1},
+{"name": "스텝인 어퍼", "seq": ["lupper", "upper", "hook"], "dash": 1},
+{"name": "6연타 러시", "seq": ["jab", "straight", "hook", "body", "upper", "overhand"], "dash": 1},
+{"name": "바디-바디-헤드", "seq": ["body", "body", "hook"]},
+{"name": "잽-오버핸드", "seq": ["jab", "overhand"]},
+{"name": "훅-어퍼-훅", "seq": ["hook", "upper", "hook"]},
+{"name": "원-투-리버-훅", "seq": ["jab", "straight", "body", "hook"]},
+{"name": "슈퍼맨 펀치", "seq": ["superman"]},
+{"name": "개구리 펀치", "seq": ["frog"]},
+{"name": "볼로 펀치", "seq": ["bolo"]},
+{"name": "체크 훅", "seq": ["check"]},
+{"name": "쇼벨 훅 콤보", "seq": ["shovel", "hook"]},
+{"name": "플리커 잽 3연발", "seq": ["flicker", "flicker", "flicker"]},
+{"name": "필리쉘 플리커 스트레이트", "seq": ["flicker", "straight"]},
+{"name": "보라매 낙뢰", "seq": ["overhand", "hook", "upper"]},
+{"name": "서울 챔피언 콤비", "seq": ["jab", "straight", "hook", "straight"]},
+{"name": "십본윤 시그니처", "seq": ["flicker", "body", "frog"]},
+{"name": "지옥의 바디 러시", "seq": ["body", "rbody", "body", "rbody", "hook"], "dash": 1},
+{"name": "쌍권총 잽", "seq": ["jab", "jab", "jab", "jab"]},
+{"name": "스매시 피니시", "seq": ["hook", "smash"]},
+{"name": "레벨 체인지", "seq": ["rbody", "overhand"]},
+{"name": "더킹 인 어퍼", "seq": ["lupper", "upper"]},
+{"name": "폭풍 연타 8연발", "seq": ["jab", "straight", "jab", "straight", "hook", "hook", "upper", "overhand"], "dash": 1},
+{"name": "슈퍼맨 투 훅", "seq": ["superman", "hook"]},
+{"name": "개구리 투 오버핸드", "seq": ["frog", "overhand"]},
+{"name": "볼로 속임수", "seq": ["body", "bolo"]},
+{"name": "잽 체크 훅", "seq": ["jab", "check"]},
+{"name": "쇼벨-쇼벨-스매시", "seq": ["shovel", "shovel", "smash"]},
+{"name": "삼단 어퍼", "seq": ["lupper", "upper", "lupper"]},
+{"name": "관통 스트레이트", "seq": ["straight", "straight"]},
+{"name": "번개 원투", "seq": ["flicker", "overhand"]},
+{"name": "리버 셧다운", "seq": ["body", "body", "body"]},
+{"name": "도끼 오버핸드", "seq": ["overhand", "overhand"]},
+{"name": "턱 사냥", "seq": ["jab", "lupper", "overhand"]},
+{"name": "링 컷 러시", "seq": ["jab", "straight", "body", "hook", "upper"], "dash": 1},
+{"name": "윈드밀", "seq": ["bolo", "bolo"]},
+{"name": "슈퍼맨 리버", "seq": ["superman", "body"]},
+{"name": "개구리 점프 콤보", "seq": ["jab", "frog", "hook"]},
+{"name": "캐논볼", "seq": ["rbody", "smash"]},
+{"name": "스텝 백 체크", "seq": ["jab", "jab", "check"]},
+{"name": "비트 다운", "seq": ["hook", "hook", "hook"]},
+{"name": "헤드-바디-헤드", "seq": ["jab", "rbody", "overhand"]},
+{"name": "무한 잽", "seq": ["jab", "jab", "jab", "jab", "jab"]},
+{"name": "십본윤 쓰리 스텝", "seq": ["jab", "straight", "superman"]},
+{"name": "보라매 날개", "seq": ["hook", "lupper", "hook", "overhand"]},
+{"name": "페인트 슈퍼맨", "seq": ["superman"], "feint": 1},
+{"name": "페인트 볼로", "seq": ["bolo"], "feint": 1},
+{"name": "페인트 리버", "seq": ["body", "hook"], "feint": 1},
+{"name": "번개 훅-리드어퍼-개구리-잽", "seq": ["hook", "lupper", "frog", "jab"], "dash": 1},
+{"name": "폭풍 오버핸드-슈퍼맨", "seq": ["overhand", "superman"]},
+{"name": "독사 잽-스트레이트-리드어퍼", "seq": ["jab", "straight", "lupper"]},
+{"name": "칼날 어퍼-스트레이트", "seq": ["upper", "straight"]},
+{"name": "무한 잽-쇼벨-슈퍼맨-스트레이트", "seq": ["jab", "shovel", "superman", "straight"], "dash": 1},
+{"name": "강철 슈퍼맨-슈퍼맨", "seq": ["superman", "superman"]},
+{"name": "칼날 어퍼-잽", "seq": ["upper", "jab"]},
+{"name": "칼날 리버-리드어퍼-훅", "seq": ["body", "lupper", "hook"]},
+{"name": "화산 스트레이트-슈퍼맨-슈퍼맨", "seq": ["straight", "superman", "superman"]},
+{"name": "태풍 오버핸드-스트레이트-바디스트레이트", "seq": ["overhand", "straight", "rbody"]},
+{"name": "핵 슈퍼맨-잽", "seq": ["superman", "jab"]},
+{"name": "독사 플리커-개구리-바디스트레이트", "seq": ["flicker", "frog", "rbody"]},
+{"name": "유령 플리커-슈퍼맨-스매시-플리커", "seq": ["flicker", "superman", "smash", "flicker"], "dash": 1},
+{"name": "태풍 어퍼-체크훅-훅", "seq": ["upper", "check", "hook"]},
+{"name": "야수 스트레이트-슈퍼맨-리버", "seq": ["straight", "superman", "body"]},
+{"name": "핵 스매시-오버핸드-볼로-플리커-리버", "seq": ["smash", "overhand", "bolo", "flicker", "body"], "dash": 1},
+{"name": "독사 스트레이트-바디스트레이트", "seq": ["straight", "rbody"]},
+{"name": "불꽃 체크훅-오버핸드-훅", "seq": ["check", "overhand", "hook"]},
+{"name": "칼날 리드어퍼-잽-개구리-스트레이트-체크훅", "seq": ["lupper", "jab", "frog", "straight", "check"], "dash": 1},
+{"name": "킬러 오버핸드-볼로-오버핸드-슈퍼맨", "seq": ["overhand", "bolo", "overhand", "superman"], "dash": 1},
+{"name": "태풍 스트레이트-쇼벨-스트레이트-리버-플리커", "seq": ["straight", "shovel", "straight", "body", "flicker"], "dash": 1},
+{"name": "태풍 잽-볼로", "seq": ["jab", "bolo"]},
+{"name": "유령 리버-볼로-리드어퍼-스매시-개구리", "seq": ["body", "bolo", "lupper", "smash", "frog"], "dash": 1},
+{"name": "맹수의 어퍼-체크훅", "seq": ["upper", "check"]},
+{"name": "보라매 스매시-쇼벨-플리커-스트레이트", "seq": ["smash", "shovel", "flicker", "straight"], "dash": 1},
+{"name": "챔피언의 리드어퍼-바디스트레이트-리버-스매시-훅", "seq": ["lupper", "rbody", "body", "smash", "hook"], "dash": 1},
+{"name": "독사 쇼벨-바디스트레이트-리버-볼로", "seq": ["shovel", "rbody", "body", "bolo"], "dash": 1},
+{"name": "무한 스트레이트-훅-훅", "seq": ["straight", "hook", "hook"]},
+{"name": "블랙홀 잽-플리커-쇼벨", "seq": ["jab", "flicker", "shovel"]},
+{"name": "괴물의 리버-리버-잽", "seq": ["body", "body", "jab"]},
+{"name": "천둥 바디스트레이트-오버핸드-슈퍼맨-슈퍼맨", "seq": ["rbody", "overhand", "superman", "superman"], "dash": 1},
+{"name": "흑룡 플리커-스매시", "seq": ["flicker", "smash"]},
+{"name": "킬러 리드어퍼-리드어퍼-리드어퍼-스트레이트", "seq": ["lupper", "lupper", "lupper", "straight"], "dash": 1},
+{"name": "황제의 잽-어퍼-스트레이트-어퍼", "seq": ["jab", "upper", "straight", "upper"], "dash": 1},
+{"name": "폭풍 스트레이트-오버핸드-슈퍼맨", "seq": ["straight", "overhand", "superman"]},
+{"name": "괴물의 잽-슈퍼맨", "seq": ["jab", "superman"]},
+{"name": "서울 스트레이트-쇼벨", "seq": ["straight", "shovel"]},
+{"name": "핵 훅-개구리-리버-오버핸드", "seq": ["hook", "frog", "body", "overhand"], "dash": 1},
+{"name": "킬러 플리커-스트레이트-스트레이트-쇼벨", "seq": ["flicker", "straight", "straight", "shovel"], "dash": 1},
+{"name": "지옥의 플리커-플리커-리버-스트레이트-훅", "seq": ["flicker", "flicker", "body", "straight", "hook"], "dash": 1},
+{"name": "야수 바디스트레이트-잽-어퍼", "seq": ["rbody", "jab", "upper"]},
+{"name": "광속 훅-볼로-바디스트레이트-스매시", "seq": ["hook", "bolo", "rbody", "smash"], "dash": 1},
+{"name": "보라매 바디스트레이트-오버핸드-스매시", "seq": ["rbody", "overhand", "smash"]},
+{"name": "저격 체크훅-어퍼-바디스트레이트-바디스트레이트", "seq": ["check", "upper", "rbody", "rbody"], "dash": 1},
+{"name": "강철 체크훅-어퍼-쇼벨", "seq": ["check", "upper", "shovel"]},
+{"name": "유령 어퍼-바디스트레이트-플리커", "seq": ["upper", "rbody", "flicker"]},
+{"name": "태풍 플리커-리버-어퍼", "seq": ["flicker", "body", "upper"]},
+{"name": "유령 플리커-체크훅-스매시-볼로", "seq": ["flicker", "check", "smash", "bolo"], "dash": 1},
+{"name": "킬러 스트레이트-어퍼-스트레이트-어퍼", "seq": ["straight", "upper", "straight", "upper"], "dash": 1},
+{"name": "핵 오버핸드-어퍼-플리커", "seq": ["overhand", "upper", "flicker"]},
+{"name": "회오리 체크훅-개구리-스트레이트-쇼벨", "seq": ["check", "frog", "straight", "shovel"], "dash": 1},
+{"name": "십본윤식 스매시-리드어퍼", "seq": ["smash", "lupper"]},
+{"name": "독사 플리커-스매시-훅", "seq": ["flicker", "smash", "hook"]},
+{"name": "황제의 스트레이트-체크훅-볼로-리드어퍼", "seq": ["straight", "check", "bolo", "lupper"], "dash": 1},
+{"name": "블랙홀 훅-잽-훅", "seq": ["hook", "jab", "hook"]},
+{"name": "핵 체크훅-개구리-훅-슈퍼맨-쇼벨", "seq": ["check", "frog", "hook", "superman", "shovel"], "dash": 1},
+{"name": "불꽃 바디스트레이트-볼로", "seq": ["rbody", "bolo"]},
+{"name": "챔피언의 리드어퍼-쇼벨-어퍼", "seq": ["lupper", "shovel", "upper"]},
+{"name": "맹수의 잽-리버-어퍼", "seq": ["jab", "body", "upper"]},
+{"name": "사신의 체크훅-슈퍼맨-오버핸드", "seq": ["check", "superman", "overhand"]},
+{"name": "진공 쇼벨-훅-잽-스매시", "seq": ["shovel", "hook", "jab", "smash"], "dash": 1},
+{"name": "챔피언의 스매시-플리커-개구리-슈퍼맨", "seq": ["smash", "flicker", "frog", "superman"], "dash": 1},
+{"name": "괴물의 쇼벨-스매시-스매시-바디스트레이트", "seq": ["shovel", "smash", "smash", "rbody"], "dash": 1},
+{"name": "풀 카운터", "dodge": "back", "seq": ["straight"]},
+{"name": "슥-빡 훅", "dodge": "slip", "seq": ["hook"]},
+{"name": "위빙 리버 블로", "dodge": "duck", "seq": ["body", "hook"]},
+{"name": "크로스 카운터", "dodge": "slip", "seq": ["overhand"]},
+{"name": "더킹 어퍼", "dodge": "duck", "seq": ["upper", "hook"]},
+{"name": "숄더롤 카운터", "dodge": "slip", "seq": ["straight", "hook"], "vsLine": 1},
+{"name": "백스텝 원투", "dodge": "back", "seq": ["jab", "straight"]},
+{"name": "피봇 체크 훅", "dodge": "slip", "seq": ["check"]},
+{"name": "스웨이 스매시", "dodge": "back", "seq": ["smash"]},
+{"name": "더킹 개구리", "dodge": "duck", "seq": ["frog"]},
+{"name": "풀백 슈퍼맨", "dodge": "back", "seq": ["superman"]},
+{"name": "위빙 볼로", "dodge": "duck", "seq": ["bolo"]},
+{"name": "롤링 쇼벨", "dodge": "duck", "seq": ["shovel", "hook"]},
+{"name": "필리쉘 플리커", "dodge": "slip", "seq": ["flicker", "flicker", "straight"], "vsLine": 1},
+{"name": "슬립 리버 오버핸드", "dodge": "slip", "seq": ["body", "overhand"]},
+{"name": "매트릭스 회피", "dodge": "back", "seq": ["straight", "hook", "upper"]},
+{"name": "유령 스텝", "dodge": "back", "seq": ["jab", "overhand"]},
+{"name": "십본윤 카운터", "dodge": "slip", "seq": ["lupper", "overhand"]},
+{"name": "가드 브레이크 카운터", "dodge": "slip", "seq": ["rbody", "hook"]},
+{"name": "되받아치기 3연", "dodge": "back", "seq": ["jab", "straight", "hook"]},
+{"name": "슬립 황제의 쇼벨", "dodge": "slip", "seq": ["shovel"]},
+{"name": "슬립 십본윤식 체크훅", "dodge": "slip", "seq": ["check"]},
+{"name": "슬립 핵 훅-플리커", "dodge": "slip", "seq": ["hook", "flicker"]},
+{"name": "슬립 회오리 오버핸드", "dodge": "slip", "seq": ["overhand"]},
+{"name": "스웨이 칼날 스매시", "dodge": "back", "seq": ["smash"]},
+{"name": "슬립 폭풍 어퍼-리버", "dodge": "slip", "seq": ["upper", "body"]},
+{"name": "슬립 백호 바디스트레이트-잽-체크훅", "dodge": "slip", "seq": ["rbody", "jab", "check"]},
+{"name": "슬립 핵 오버핸드-슈퍼맨-바디스트레이트", "dodge": "slip", "seq": ["overhand", "superman", "rbody"]},
+{"name": "슬립 칼날 플리커-바디스트레이트", "dodge": "slip", "seq": ["flicker", "rbody"]},
+{"name": "스웨이 백호 볼로-바디스트레이트", "dodge": "back", "seq": ["bolo", "rbody"]},
+{"name": "더킹 괴물의 쇼벨-플리커", "dodge": "duck", "seq": ["shovel", "flicker"]},
+{"name": "스웨이 황제의 리드어퍼", "dodge": "back", "seq": ["lupper"]},
+{"name": "더킹 무한 개구리", "dodge": "duck", "seq": ["frog"]},
+{"name": "스웨이 회오리 어퍼", "dodge": "back", "seq": ["upper"]},
+{"name": "더킹 저격 스매시", "dodge": "duck", "seq": ["smash"]}
 ];
+const TALK = {"general": ["야 너 진짜 그게 최선이야?", "보라매에서 이렇게 약한 놈은 처음 본다", "10전 10승, 오늘 11승 찍는다", "너 링 잘못 찾아온 거 아니냐", "발이 왜 그렇게 무거워, 시멘트 신었냐", "내 그림자도 너보다 빠르겠다", "주먹이 아니라 솜사탕이네", "졸리다 빨리 좀 와라", "너 유튜브로 복싱 배웠지?", "관중들이 돈 아깝대", "한 대만 맞아봐, 인생 리셋된다", "눈 감고 해도 이기겠다", "그 가드는 장식이냐", "땀 냄새 여기까지 난다", "숨 쉬는 소리가 더 크다", "챔피언 벨트 구경은 하고 가라", "너 스파링 상대로도 안 써", "코치가 너 버렸냐?", "지금 기권하면 박수는 쳐줄게", "이게 시합이야 산책이야", "내 잽 하나에 네 커리어 끝", "너 무슨 체급이야, 깃털급?", "폰 보면서 싸워도 이기겠다", "오늘 KO 하이라이트 주인공 정해졌네", "잘 봐, 이게 서울 챔피언이다", "너 입장할 때 BGM도 없더라", "체육관 회비 아깝다", "복싱은 주먹으로 하는 거야, 기도로 하는 게 아니라", "너 같은 애 열 명 눕혔어", "십본윤 이름 세 글자 똑똑히 외워둬", "너네 엄마가 너 이러고 다니는 거 아냐?", "집에 가서 엄마한테 일러라, 맞았다고", "니 엄마가 링에 올라와도 너보단 잘 치겠다", "너네 아빠도 주먹이 이렇게 약하냐? 유전이네", "엄마한테 오늘 늦는다고 전화해, 병원 들러야 되니까", "너네 집 가훈이 '맞고 살자'냐?", "너네 할머니 부채질이 더 세겠다", "너네 아빠한테 복싱 말고 바둑 배우라 해", "엄마가 싸준 도시락은 먹고 왔냐? 마지막 식사일 텐데", "너네 가족 단톡방에 내 KO 영상 올라간다", "너네 엄마도 아까 나 응원하더라", "니 동생이 대신 나왔으면 좀 나았을 텐데", "너네 집 족보에 '십본윤한테 맞음' 추가해라", "너네 아빠가 너 볼 때마다 한숨 쉬는 이유 알겠다", "너네 엄마 잔소리가 니 잽보다 아프겠다", "명절에 친척들 앞에서 이 영상 틀어줄게", "너 집에서도 엄마한테 맞고 사냐", "너네 엄마 미역국 끓여놓으셨더라, 다시 태어나라고", "니네 아빠 정장 빌려 입고 왔냐, 어깨가 남네", "니 엄마 등짝 스매싱이 더 무섭겠다"], "dodge": ["어딜 봐, 여기야", "느려 느려", "바람 소리만 나네", "허공이랑 싸우냐", "슥— 안 보이지?", "그거 맞으라고 친 거야?", "눈 감고도 피한다", "너 지금 공기 때리고 있어", "또 빗나갔네~", "잡을 수 있으면 잡아봐", "춤추냐?", "헛스윙 장인 납셨네", "니 엄마 손이 더 빠르겠다", "내 잔상이랑 싸우는 중이야"], "hit": ["아프지?", "이게 서울 챔피언 주먹이다", "정신 차려", "한 대 더 줄까?", "앉아", "엄마 보고 싶지?", "그대로 누워", "턱 괜찮냐", "소리 좋네", "이제 시작이야", "집 주소 불러, 택배로 보내줄게", "엄마한테 사진 찍어 보내라"], "hurt": ["...간지럽네", "모기 물렸나", "운 좋았다", "그걸로 끝이야?", "좋아, 이제 좀 재밌네", "실수 한 번 했다", "너 지금 큰일 났다", "화나게 했네", "방금 건 봐준 거야"], "low": ["이제 끝낼 시간", "들어와 봐, 기다린다", "카운터 하나면 끝이야", "도망가지 마", "왜, 무서워?", "숨 넘어가겠다", "기권 수건 던져줄까?", "엄마 부를래?", "한 발짝만 와봐", "네 엄마가 수건 던지라고 소리친다"], "start": ["오늘 너 은퇴식이다", "1라운드에 끝낸다", "인사는 했냐? 마지막이니까", "벨트는 내 거다", "시작하자, 금방 끝나", "부모님 오셨냐? 잘 보시라 해"], "pDown": ["1, 2, 3... 그냥 누워있어", "봤지? 이게 차이야", "일어나지 마라, 진심이다", "그 바닥 편하지?", "엄마 품보다 링 바닥이 좋냐?"], "oDown": ["...방금 건 미끄러진 거야", "운이다 운", "가만 안 둔다", "이제 진짜 화났다"]};
+const CROWD = {"general": ["십본윤! 십본윤!", "보라매! 보라매!", "도전자 힘내!", "와 저 피하는 거 봐", "가드 올려!!", "들어가! 들어가!", "피해!!", "어우 무섭다", "챔피언 미쳤다", "오늘 이변 나오냐?", "도전자 아직 살아있다!", "바디 쳐 바디!", "왼손! 왼손!", "링 위에 귀신 있냐", "치킨 끝나기 전에 오나", "직관 온 보람 있다", "십본윤 사인 받고 싶다", "카운터 조심해!!", "와 발 빠르다", "심판 뭐해!", "한 대만 맞혀라!", "저거 사람이야?", "보라매공원에서 맨날 뛰던 그 형이다", "엄마 나 TV 나와?", "도전자 기죽지 마!", "입 좀 그만 털어라 십본윤!", "말이 너무 많은데?"], "playerHit": ["들어갔다!!!", "와아아아!", "맞혔다 맞혔어!", "이변이다!!", "도전자 미쳤다!", "십본윤이 맞았다고?!"], "champHit": ["오우...", "아 저건 아프다", "끝났다 끝났어", "소리 봐라", "턱 날아갔다", "으아..."], "dodge": ["또 피했어?!", "저걸 어떻게 피해", "매트릭스냐", "허공 때리네", "이게 십본윤이다"], "perfect": ["슥빡 미쳤다!!", "챔피언이 휘청한다!", "지금이야!!", "들어가!!!"], "down": ["다운!!!", "와 쓰러졌다!", "카운트! 카운트!", "일어나!!!"], "cm": ["챔피언 기다린다…", "들어가면 죽는다", "조심해!!!", "숨 막힌다"]};
+const SPECIALS = TECH.filter(t => !t.dodge), COUNTERS = TECH.filter(t => t.dodge);
+SPECIALS.forEach(t => { t.close = PUNCH[t.seq[0]].range <= 0.85; });
+const TECHN = new Set(TECH.map(t => t.name));
+let seen = new Set();
+try { seen = new Set(JSON.parse(localStorage.getItem('boxSeen') || '[]')); } catch (e) {}
+const showSeen = () => { const el = $('seenN'); if (el) el.textContent = seen.size + '/150'; };
+showSeen();
+function say(cat, chance = 1) {
+  if (!G || Math.random() > chance) return;
+  if (G.talk && G.talk.t < 0.9 && cat !== 'pDown' && cat !== 'oDown') return;
+  G.talk = { txt: pick(TALK[cat]), t: 0 }; G.talkT = rnd(2.6, 4.4);
+}
+function crowd(cat, chance = 1) {
+  if (!G || Math.random() > chance) return;
+  G.crowdB.push({ txt: pick(CROWD[cat]), x: rnd(0.12, 0.88), y: rnd(0.2, 0.32), t: 0, big: cat !== 'general' });
+  if (G.crowdB.length > 4) G.crowdB.shift();
+}
 const counterMode = () => G && G.me.hp / G.me.maxHp < 0.3;
-function banner(txt) { if (G) G.banner = { txt, t: 0 }; }
+function banner(txt) {
+  if (!G) return; G.banner = { txt, t: 0 };
+  if (TECHN.has(txt) && !seen.has(txt)) { seen.add(txt); try { localStorage.setItem('boxSeen', JSON.stringify([...seen])); } catch (e) {} showSeen(); }
+}
 function aiReact(op, me, type) {
   if (!(op.st === 'idle' || op.st === 'move' || (op.st === 'hit' && op.chain >= 2))) return;
   const dist = Math.abs(op.x - me.x);
@@ -752,24 +934,25 @@ function aiReact(op, me, type) {
 
 function resolveHit(att, def) {
   const type = att.p, dist = Math.abs(att.x - def.x);
-  if (dist > punchRange(att, type)) { att.missPen = 1; if (att.isPlayer) popText('헛스윙', att.x + att.dir * 40, att.d.h + 10, '#888'); return; }
+  if (dist > punchRange(att, type)) { att.missPen = 1; if (att.isPlayer) { popText('헛스윙', att.x + att.dir * 40, att.d.h + 10, '#888'); say('dodge', 0.35); } return; }
   if (def.st === 'down') return;
   if (def.st === 'dodge') {
     const k = def.dodge.kind, e = def.t / def.dodge.dur;
     if (k === 'duck' && KIND[type] === 'upper') return land(att, def, type, 1.5, '숙인 순간 어퍼!');
-    if (k === 'duck' && type === 'body') return land(att, def, type, 1.3, '숙인 몸통에 리버!');
+    if (k === 'duck' && PUNCH[type].low) return land(att, def, type, 1.3, '숙인 몸통에 리버!');
     def.dodge.ok = true; def.swk = 0.6;
+    if (!def.isPlayer) { say('dodge', 0.55); crowd('dodge', 0.35); }
     const hd = pose(def).head;
     popText('슥', hd.x + def.dir * -10, hd.y + 30, def.isPlayer ? '#9fd0ff' : '#d2b3ff', true);
     if (def.isPlayer && e < 0.5 && !def.dodge.perfect) {
       def.dodge.perfect = true; att.st = 'stun'; att.t = 0; att.stunDur = 1100; att.trail = [];
       G.slow = 0.45; G.slowK = 0.25; G.zoomT = 1.12;
-      popText('퍼펙트 회피!', def.x, def.d.h + 48, '#ffc83d', true); buzz(25);
+      popText('퍼펙트 회피!', def.x, def.d.h + 48, '#ffc83d', true); buzz(25); crowd('perfect');
     }
     return;
   }
   if (def.guard && def.st !== 'punch' && def.st !== 'stun') {
-    const mul = type === 'body' ? 0.75 : KIND[type] === 'upper' ? 0.55 : 0.25;
+    const mul = PUNCH[type].low ? 0.75 : KIND[type] === 'upper' ? 0.55 : 0.25;
     def.sta = Math.max(0, def.sta - 6); def.blockT = 1;
     return land(att, def, type, mul, null, true);
   }
@@ -790,12 +973,14 @@ function land(att, def, type, mul, note, blocked) {
   } else {
     att.landed++;
     const t = now(); att.hits = t - att.lastHit < 1.3 ? att.hits + 1 : 1; att.lastHit = t;
-    def.snap = clamp(0.45 + dmg / 14, 0.45, 1); def.snapType = KIND[type] === 'upper' ? 'upper' : type === 'body' ? 'body' : type;
-    if (type === 'body') { def.sta = Math.max(0, def.sta - 18); def.snap *= 0.5; }
+    def.snap = clamp(0.45 + dmg / 14, 0.45, 1); def.snapType = KIND[type] === 'upper' ? 'upper' : PUNCH[type].low ? 'body' : type;
+    if (PUNCH[type].low) { def.sta = Math.max(0, def.sta - 18); def.snap *= 0.5; }
     if (def.st !== 'down') { def.st = 'hit'; def.t = 0; def.hitDur = P.stun * (mul > 1 ? 1.3 : 1); def.dodge = null; def.trail = []; }
     if (!def.isPlayer) { def.tired = Math.min(0.45, def.tired + 0.09 * mul); def.chain++; }
     def.combo = []; def.kb += att.dir * (90 + dmg * 14);
     impact(ix, iy, att.dir, dmg, 'hit');
+    if (def.isPlayer) { say('hit', 0.5); if (dmg > 9) crowd('champHit', 0.7); }
+    else { say('hurt', 0.55); if (dmg > 7) crowd('playerHit', 0.8); }
     const heavy = dmg > 12;
     G.stop = clamp(0.05 + dmg * 0.006, 0.05, 0.16);
     G.shake = Math.max(G.shake, Math.min(16, 3 + dmg * 0.7));
@@ -812,7 +997,7 @@ function land(att, def, type, mul, note, blocked) {
 function knockDown(f, att) {
   f.hp = 0; f.st = 'down'; f.t = 0; f.downs++; f.count = 0; f.mash = 0; f.need = 10 + f.downs * 7; f.guard = false; f.trail = []; f.snap = 1;
   G.phase = 'count'; G.slow = 0.9; G.slowK = 0.2; G.shake = 20; G.zoomT = 1.2; G.flash = 0.6;
-  popText('다운!', f.x, f.d.h + 30, '#ff4a4a', true);
+  popText('다운!', f.x, f.d.h + 30, '#ff4a4a', true); crowd('down'); crowd('down'); say(f.isPlayer ? 'pDown' : 'oDown');
   buzz([80, 40, 80]); f.fellFx = false;
   if (!f.isPlayer) {
     const stay = f.downs >= 3 || Math.random() < (f.downs === 2 ? 0.35 : 0.05) + (G.round === 3 ? 0.1 : 0);
@@ -835,6 +1020,8 @@ function loop(tms) {
 function update(dt, raw) {
   const { me, op } = G;
   if (G.banner) { G.banner.t += raw; if (G.banner.t > 1.4) G.banner = null; }
+  if (G.talk) { G.talk.t += raw; if (G.talk.t > 2.6) G.talk = null; }
+  G.crowdB.forEach(b => b.t += raw); G.crowdB = G.crowdB.filter(b => b.t < 2);
   G.texts.forEach(t => t.t += raw); G.texts = G.texts.filter(t => t.t < 1.1);
   for (const p of G.parts) { p.t += dt; if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'drop' || p.k === 'spark') p.vy -= 700 * dt; if (p.k === 'dust') { p.vx *= 0.95; p.vy *= 0.92; } if (p.y < 0 && p.k === 'drop') { p.y = 0; p.vy = 0; p.vx *= 0.3; } } }
   G.parts = G.parts.filter(p => p.t < p.life);
@@ -856,6 +1043,8 @@ function update(dt, raw) {
   if (G.phase !== 'fight') return;
 
   G.time -= dt;
+  G.talkT -= dt; if (G.talkT <= 0) say(counterMode() ? 'low' : 'general');
+  G.crowdT -= dt; if (G.crowdT <= 0) { G.crowdT = rnd(1.3, 2.8); crowd('general'); }
   if (G.time <= 0) { G.time = 0; sfx('bell'); endRound(); return; }
 
   me.dir = me.x < op.x ? 1 : -1; op.dir = -me.dir;
@@ -897,7 +1086,7 @@ function stepFighter(f, o, dt) {
   if (f.st === 'punch') {
     const ph = phaseOf(f);
     if (f.feint && ph[0] === 'wind' && ph[1] > 0.55) { f.st = 'idle'; f.t = 0; f.feint = false; return; }
-    if (ph[0] === 'act' && !f.pHit) { f.pHit = true; resolveHit(f, o); if (f.st === 'punch' && !f.isPlayer) {} }
+    if (ph[0] === 'act' && !f.pHit) { f.pHit = true; if (f.p === 'check') f.kb -= f.dir * 170; resolveHit(f, o); if (f.st === 'punch' && !f.isPlayer) {} }
     if (ph[0] === 'act' && ph[1] < 0.1 && !f.wh) { f.wh = true; sfx('whoosh', f.p === 'jab' ? 0.7 : 1.1); }
     if (ph[0] !== 'act') f.wh = false;
     if (f.st === 'punch' && (ph[0] === 'act' || (ph[0] === 'rec' && ph[1] < 0.35))) {
@@ -922,19 +1111,6 @@ function stepFighter(f, o, dt) {
 }
 
 // 챔피언 AI
-const SPECIALS = [
-  { name: '더블 잽 스트레이트', seq: ['jab', 'jab', 'straight'] },
-  { name: '원-투-쓰리', seq: ['jab', 'straight', 'hook'] },
-  { name: '스텝인 리버 블로', seq: ['jab', 'body'], dash: true },
-  { name: '상하 더블 훅', seq: ['body', 'hook'], close: true },
-  { name: '페인트 오버핸드', seq: ['overhand'], feint: true },
-  { name: '스텝인 어퍼', seq: ['lupper', 'upper', 'hook'], dash: true, close: true },
-  { name: '6연타 러시', seq: ['jab', 'straight', 'hook', 'body', 'upper', 'overhand'], dash: true },
-  { name: '바디-바디-헤드', seq: ['body', 'body', 'hook'], close: true },
-  { name: '잽-오버핸드', seq: ['jab', 'overhand'] },
-  { name: '훅-어퍼-훅', seq: ['hook', 'upper', 'hook'], close: true },
-  { name: '원-투-리버-훅', seq: ['jab', 'straight', 'body', 'hook'] },
-];
 function useSpecial(op, sp, dist) {
   banner(sp.name);
   op.combo = sp.seq.slice();
@@ -946,7 +1122,7 @@ function updateAI(op, me, dt) {
   op.think -= dt; op.cool -= dt; op.dash -= dt; op.taunt = (op.taunt || 3) - dt;
   const cm = counterMode();
   op.shell = cm;
-  if (cm && !op.cmShown) { op.cmShown = true; banner('카운터 모드 — 들어오면 끝이다'); }
+  if (cm && !op.cmShown) { op.cmShown = true; banner('카운터 모드 — 들어오면 끝이다'); crowd('cm'); say('low'); }
   if (!cm) op.cmShown = false;
   if (!(op.st === 'idle' || op.st === 'move')) return;
   const dist = Math.abs(op.x - me.x);
@@ -972,7 +1148,6 @@ function updateAI(op, me, dt) {
   op.st = Math.abs(v) > 0.1 ? 'move' : 'idle';
   const meBusy = me.st === 'punch' && phaseOf(me)[0] === 'rec';
   if (cm) {
-    if (op.taunt <= 0) { op.taunt = rnd(3, 5); popText(pick(['들어와 봐', '왜, 무서워?', '끝내줄게', '...']), op.x, op.d.h + 34, '#d2b3ff'); }
     if (meBusy && op.cool <= 0 && dist <= punchRange(op, 'straight') + 10) { banner('빈틈 카운터'); startPunch(op, 'straight'); op.combo = ['hook']; op.cool = 0.6; }
     return; // 먼저 공격하지 않는다
   }
@@ -1017,18 +1192,18 @@ function endRound() {
   running = false; $('hud').classList.remove('on');
   if (G.round >= ROUNDS) return endFight(sc.me > sc.op * 1.08 + 6 ? 'win' : 'lose', 'DEC');
   const r = G.round;
-  msg(`${r}라운드 종료`, `내가 준 데미지 <b>${Math.round(me.dealt)}</b> · 받은 데미지 <b>${Math.round(op.dealt)}</b><br>펀치 적중 ${me.landed}/${me.punches} · 다운 ${op.downs}회 뺏음<br><small>판정은 챔피언 홈 링이라 확실히 이겨야 한다.</small>`,
+  msg(`${r}라운드 종료`, `내가 준 데미지 <b>${Math.round(me.dealt)}</b> · 받은 데미지 <b>${Math.round(op.dealt)}</b><br>펀치 적중 ${me.landed}/${me.punches} · 다운 ${op.downs}회 뺏음 · 목격한 기술 ${seen.size}/150<br><small>판정은 챔피언 홈 링이라 확실히 이겨야 한다.</small>`,
     [[`${r + 1}라운드`, () => {
       G.round++; G.time = ROUND_TIME;
       for (const f of [me, op]) { f.hp = Math.min(f.maxHp, f.hp + (f.maxHp - f.hp) * 0.3); f.hpLag = f.hp; f.sta = 100; f.st = 'idle'; f.t = 0; f.combo = []; f.tired = 0; f.guard = false; f.vx = 0; f.kb = 0; f.trail = []; }
-      me.x = -140; op.x = 140; G.phase = 'ready'; G.phaseT = 1.6; G.hist = [];
+      me.x = -140; op.x = 140; G.phase = 'ready'; G.phaseT = 1.6; G.hist = []; say('start');
       show('none'); $('hud').classList.add('on'); running = true; last = performance.now(); sfx('bell'); requestAnimationFrame(loop);
     }]]);
 }
 function endFight(res, how) {
   const { me, op } = G;
   running = false; $('hud').classList.remove('on');
-  const line = `적중 ${me.landed}/${me.punches} · 준 데미지 ${Math.round(me.dealt)} · 받은 데미지 ${Math.round(op.dealt)} · 다운 ${op.downs}-${me.downs}`;
+  const line = `적중 ${me.landed}/${me.punches} · 준 데미지 ${Math.round(me.dealt)} · 받은 데미지 ${Math.round(op.dealt)} · 다운 ${op.downs}-${me.downs}<br>목격한 십본윤 기술 ${seen.size}/150`;
   const again = [['다시 도전', () => startFight()], ['스펙 바꾸기', () => { show('spec'); renderSpec(); }]];
   if (res === 'win') msg(how === 'KO' ? 'KO 승리!' : '판정승!', `10전 10승의 괴물이 무너졌다. 새로운 서울시 챔피언 탄생.<br>${line}`, again);
   else msg(how === 'KO' ? 'KO 패' : '판정패', how === 'KO' ? `괴물의 주먹은 진짜였다. 연타를 피하고 슥-빡으로 되갚아라.<br>${line}` : `끝까지 버텼지만 챔피언의 벽은 높았다. 다운을 뺏거나 더 많이 맞혀야 한다.<br>${line}`, again);
@@ -1125,6 +1300,29 @@ function render(raw) {
     c.restore();
   }
   c.restore();
+  // 관중 멘트
+  for (const b of G.crowdB) {
+    const a = b.t < 0.15 ? b.t / 0.15 : b.t > 1.6 ? (2 - b.t) / 0.4 : 1;
+    c.save(); c.globalAlpha = a; c.font = `${b.big ? 900 : 700} ${b.big ? 14 : 12}px "Noto Sans KR"`; c.textAlign = 'center';
+    const tw = c.measureText(b.txt).width + 14, bx = clamp(b.x * W, tw / 2 + 4, W - tw / 2 - 4), by = b.y * H - b.t * 8;
+    c.fillStyle = b.big ? 'rgba(255,200,61,.92)' : 'rgba(20,14,32,.78)'; roundRect(c, bx - tw / 2, by - 13, tw, 20, 9); c.fill();
+    c.fillStyle = b.big ? '#1a1024' : '#e8defa'; c.fillText(b.txt, bx, by + 2); c.restore();
+  }
+  // 트래쉬토크 말풍선
+  if (G.talk && op.st !== 'down') {
+    const tp = pose(op), a = G.talk.t < 0.12 ? G.talk.t / 0.12 : G.talk.t > 2.3 ? (2.6 - G.talk.t) / 0.3 : 1;
+    c.save(); c.globalAlpha = a; c.font = '700 13px "Noto Sans KR"';
+    const lines = wrap(G.talk.txt, 15), lh = 17, tw = Math.max(...lines.map(l => c.measureText(l).width)) + 20, th = lines.length * lh + 10;
+    const back = -op.dir, hxs = X(tp.head.x), hys = ground - tp.head.y * s;
+    let bx = back > 0 ? hxs + tp.headR * s + 16 : hxs - tp.headR * s - 16 - tw;
+    if (bx < 6 || bx + tw > W - 6) bx = clamp(hxs - tw / 2, 6, W - tw - 6);
+    const by = clamp(hys - th - tp.headR * s * 0.6, 84, H - th - 10);
+    c.fillStyle = 'rgba(255,255,255,.95)'; roundRect(c, bx, by, tw, th, 10); c.fill();
+    const ty = clamp(hys, by + 8, by + th - 8), ex = back > 0 ? bx : bx + tw;
+    c.beginPath(); c.moveTo(ex, ty - 6); c.lineTo(ex, ty + 6); c.lineTo(ex - back * 12, ty); c.fill();
+    c.fillStyle = '#2a0f4a'; c.textAlign = 'left'; lines.forEach((l, i) => c.fillText(l, bx + 10, by + 18 + i * lh));
+    c.restore();
+  }
   // 화면 효과
   if (G.flash > 0) { c.fillStyle = `rgba(255,255,255,${G.flash * 0.55})`; c.fillRect(0, 0, W, H); }
   const lowHp = me.hp / me.maxHp < 0.3 ? (0.25 + 0.15 * Math.sin(now() * 6)) : 0;
@@ -1138,6 +1336,8 @@ function render(raw) {
   drawHUD(c, W, H);
 }
 
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function wrap(t, n) { const out = []; let cur = ''; for (const w of t.split(' ')) { if ((cur + ' ' + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } if (cur) out.push(cur); return out; }
 function bar(c, x, y, w, h, v, lagV, col, rtl) {
   c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x, y, w, h);
   const ww = w * clamp(v, 0, 1), lw = w * clamp(lagV, 0, 1);
@@ -1154,7 +1354,7 @@ function drawHUD(c, W, H) {
   bar(c, pad, top + 16, bw, 14, me.hp / me.maxHp, me.hpLag / me.maxHp, me.hp / me.maxHp < 0.3 ? '#ff4a4a' : '#4bd37b');
   bar(c, pad, top + 33, bw * 0.75, 6, me.sta / 100, 0, '#ffc83d');
   c.textAlign = 'right'; c.fillStyle = '#d2b3ff';
-  c.fillText(`강철수  176cm · 91kg · 10-0`, W - pad, top + 11);
+  c.fillText(`십본윤  176cm · 91kg · 10-0`, W - pad, top + 11);
   bar(c, W - pad - bw, top + 16, bw, 14, op.hp / op.maxHp, op.hpLag / op.maxHp, '#b06cff', true);
   bar(c, W - pad - bw * 0.75, top + 33, bw * 0.75, 6, op.sta / 100, 0, '#ffc83d', true);
   c.textAlign = 'center'; c.fillStyle = '#fff';
@@ -1162,8 +1362,9 @@ function drawHUD(c, W, H) {
   c.font = '700 11px "Noto Sans KR"'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText(`${G.round}R / ${ROUNDS}`, W / 2, top + 38);
   if (G.banner) {
     const b = G.banner, k = b.t / 1.4, sc = b.t < 0.12 ? lerp(1.6, 1, b.t / 0.12) : 1;
-    c.save(); c.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; c.translate(W / 2, top + 106); c.scale(sc, sc);
-    c.font = `${Math.min(30, H * 0.075)}px "Black Han Sans"`; const tw = c.measureText(b.txt).width + 36;
+    c.save(); c.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; c.font = `${Math.min(26, H * 0.065)}px "Black Han Sans"`; let tw = c.measureText(b.txt).width + 36;
+    const fit = Math.min(1, (W * 0.5) / tw);
+    c.translate(W / 2, H - 22); c.scale(sc * fit, sc * fit);
     c.fillStyle = 'rgba(91,33,182,.88)'; c.beginPath(); c.moveTo(-tw / 2 + 10, -22); c.lineTo(tw / 2 + 10, -22); c.lineTo(tw / 2 - 10, 12); c.lineTo(-tw / 2 - 10, 12); c.fill();
     c.fillStyle = '#ffc83d'; c.fillRect(-tw / 2 - 10, 12, tw, 3);
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(b.txt, 0, 4); c.restore();
